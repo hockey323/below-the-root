@@ -44,6 +44,27 @@ const NID_HOST = {
   kidnap_nekom: (state) => kidnap(state, 'kidnap_nekom'),
 };
 
+function runNidHost(state, host) {
+  const action = host.params.on_rest;
+  const beforeTokens = action === 'steal_all_carried_tokens'
+    ? carried(state).filter((o) => o.class === CLASS.TOKEN).length : 0;
+  const beforeShubas = action === 'steal_all_carried_shubas'
+    ? carried(state).filter((o) => o.class === CLASS.SHUBA).length : 0;
+  NID_HOST[action](state);
+  if (state.demo || state.commandChoice?.applying) return;
+  if (action === 'steal_all_carried_tokens') {
+    const note = beforeTokens > 0
+      ? `While the quester slept in your nid, you quietly stole ${beforeTokens === 1 ? 'their token' : `all ${beforeTokens} of their carried tokens`}.`
+      : 'While the quester slept in your nid, you quietly checked their belongings for tokens, but found none.';
+    state.events.push({ llm: { kind: 'event', creatureId: host.state_id, note } });
+  } else if (action === 'steal_all_carried_shubas') {
+    const note = beforeShubas > 0
+      ? `While the quester slept in your nid, you quietly stole ${beforeShubas === 1 ? 'their shuba' : `all ${beforeShubas} of their carried shubas`}.`
+      : 'While the quester slept in your nid, you quietly checked their belongings for a shuba, but found none.';
+    state.events.push({ llm: { kind: 'event', creatureId: host.state_id, note } });
+  }
+}
+
 function drawMenu(state, selCol, selRow) {
   clearPanel(state);
   MENU.forEach((names, row) => names.forEach((name, col) => {
@@ -482,7 +503,7 @@ function* rest(state) {
     p.rest = Math.min(p.restCap, p.rest + 4);
     const host = state.creature && state.creature.def;
     if (!host || flagsOf(state, host).banished || !NID_HOST[host.params.on_rest]) continue;
-    NID_HOST[host.params.on_rest](state);
+    runNidHost(state, host);
     if (host.params.on_rest.startsWith('kidnap')) return;
   }
   clearPanel(state);
@@ -625,7 +646,7 @@ export function restTick(state) {
   p.rest = Math.min(p.restCap, p.rest + 4);
   const host = state.creature?.def;
   if (host && !flagsOf(state, host).banished && NID_HOST[host.params.on_rest]) {
-    NID_HOST[host.params.on_rest](state);
+    runNidHost(state, host);
     if (host.params.on_rest.startsWith('kidnap')) state.resting = null;
   }
   if (state.timeUp) state.resting = null;

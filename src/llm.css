@@ -1,0 +1,606 @@
+/* Flat-fill, hard-bevel Commodore 1702 hardware styling for AI Personas (zero gradients, zero blur). */
+
+/* --- Monitor Chin Toggle Button --- */
+#monitor-controls #llm-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 28px;
+  min-width: 44px;
+  padding: 0 7px;
+  margin: 0;
+  color: #d8d7db;
+  background: #74655a;
+  border: 2px solid #4b3a31;
+  border-radius: 0;
+  box-shadow: inset 2px 0 0 #6e5e56, 0 1px 0 #b7a69c;
+  font: 10px/1 'Open Gorton', Arial, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#monitor.keyed #monitor-controls #llm-toggle {
+  --llm-key: max(22px, calc(var(--chin) * .42));
+  height: var(--llm-key);
+  min-width: calc(var(--llm-key) * 1.6);
+  padding: 0 calc(var(--llm-key) * .22);
+  border-width: max(1px, calc(var(--llm-key) / 20));
+  font-size: max(9px, calc(var(--chin) * .22));
+}
+#monitor-controls #llm-toggle:active {
+  background: #6e5e56;
+  transform: translateY(1px);
+}
+#monitor-controls #llm-toggle[aria-expanded="true"] {
+  color: #f6b824;
+  background: #5e5147;
+}
+#monitor-controls #llm-toggle:focus-visible {
+  outline: 2px solid #d6f897;
+  outline-offset: 2px;
+}
+#monitor[data-surround="dark"] #monitor-controls #llm-toggle {
+  color: #9d9d90;
+  background: #151815;
+  border-color: #090d09;
+  box-shadow: inset 2px 0 0 #242824, 0 1px 0 #3a403a;
+}
+#monitor[data-surround="dark"] #monitor-controls #llm-toggle[aria-expanded="true"] {
+  color: #f6b824;
+  background: #0d100d;
+}
+#monitor-controls #llm-toggle .llm-led {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #211b1b;
+  border: 1px solid #1b1613;
+  flex: none;
+}
+#monitor-controls #llm-toggle[data-llm-state="on"] .llm-led {
+  background: #8cf03c;
+}
+#monitor-controls #llm-toggle[data-llm-state="setup"] .llm-led {
+  background: #f6b824;
+}
+
+/* --- Docked Side-by-Side Layout (Wide Desktop >= 960px, Non-Fullscreen) --- */
+html.llm-docked #play-area {
+  display: grid;
+  grid-template-columns: auto 340px;
+  column-gap: 12px;
+  row-gap: 8px;
+  align-items: start;
+}
+html.llm-docked #play-area > #monitor {
+  grid-column: 1;
+  grid-row: 1;
+}
+html.llm-docked #play-area > #llm-panel {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  width: 340px;
+  height: var(--llm-dock-height, 440px);
+  max-height: none;
+}
+html.llm-docked #play-area > #replay-controls,
+html.llm-docked #play-area > #help-screen {
+  grid-column: 1 / -1;
+}
+
+/* --- Overlay Drawer Fallback (Narrow Viewports, Fullscreen, Landscape) --- */
+html:not(.llm-docked) #llm-panel {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 6;
+  width: auto;
+  max-width: 560px;
+  height: min(55dvh, 420px);
+  margin: 0 auto;
+}
+
+/* --- Panel Housing (Commodore 1702 Bezel + Phosphor Well) --- */
+#llm-panel.llm-shell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px;
+  gap: 8px;
+  background: #a4928a;
+  color: #b6e6a4;
+  border: 2px solid #4b3a31;
+  box-shadow: inset 0 2px 0 #bfaea6, inset 0 -4px 0 #897c78, 4px 4px 0 #00000059;
+  font: 12px/1.45 monospace;
+  text-align: left;
+}
+#play-area:has(#monitor[data-surround="dark"]) #llm-panel.llm-shell {
+  background: #232723;
+  border-color: #090d09;
+  box-shadow: inset 0 2px 0 #666b5c, inset 0 -4px 0 #090d09, 4px 4px 0 #00000080;
+}
+
+/* --- Header --- */
+.llm-header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #3a312b;
+  border: 2px solid #261e1a;
+  box-shadow: inset 0 2px 0 #564a42;
+}
+#play-area:has(#monitor[data-surround="dark"]) .llm-header {
+  background: #141714;
+  border-color: #090d09;
+  box-shadow: inset 0 2px 0 #2d332d;
+}
+.llm-title-group {
+  min-width: 0;
+  flex: 1;
+}
+.llm-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.llm-title {
+  margin: 0;
+  color: #f2ead8;
+  font: 12px/1.2 'Open Gorton', Arial, sans-serif;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.llm-room-badge {
+  flex: none;
+  padding: 2px 4px;
+  background: #101910;
+  color: #d6f897;
+  border: 1px solid #567;
+  font: 10px/1 'Green-Sky', monospace;
+  text-transform: uppercase;
+}
+.llm-meta {
+  margin: 3px 0 0;
+  color: #ccbfa5;
+  font: 10px/1.2 monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.llm-header-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.llm-hdr-btn {
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 7px;
+  color: #f2ead8;
+  background: #74655a;
+  border: 1px solid #261e1a;
+  box-shadow: inset 0 1px 0 #948479, 0 2px 0 #261e1a;
+  font: 10px/1 'Open Gorton', Arial, sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.llm-hdr-btn:hover {
+  background: #847468;
+}
+.llm-hdr-btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 0 #948479, 0 1px 0 #261e1a;
+}
+.llm-close-btn {
+  min-width: 24px;
+  padding: 0;
+  font: 16px/1 monospace;
+}
+
+/* --- Inner Phosphor Views --- */
+.llm-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #101910;
+  border: 2px solid #261e1a;
+  box-shadow: inset 0 2px 0 #070c07;
+  overflow: hidden;
+}
+
+/* --- Chronicle Feed --- */
+.llm-feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4e6953 #0b130d;
+}
+.llm-empty {
+  margin: auto 0;
+  padding: 12px;
+  background: #142019;
+  border: 1px solid #354537;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.llm-empty-lead {
+  margin: 0;
+  color: #d6f897;
+  font-weight: bold;
+}
+.llm-empty-hint {
+  margin: 0;
+  color: #9ad284;
+}
+
+.llm-entry {
+  padding: 8px 9px;
+  border: 1px solid #354537;
+  background: #142019;
+  overflow-wrap: anywhere;
+}
+.llm-entry.llm-user {
+  background: #192820;
+  border-color: #4f6b55;
+  margin-left: 16px;
+}
+.llm-entry.llm-npc {
+  background: #101d14;
+  border-color: #3f5d45;
+  margin-right: 8px;
+}
+.llm-entry.llm-pense {
+  background: #181f12;
+  border-color: #6b7d42;
+}
+.llm-entry.llm-status {
+  background: #0d1510;
+  border-color: #2b3c2e;
+  color: #8bb57e;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.llm-speaker {
+  margin-bottom: 4px;
+  color: #d6f897;
+  font: 10px/1.2 'Open Gorton', monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.llm-entry.llm-user .llm-speaker {
+  color: #9ad284;
+}
+.llm-entry.llm-pense .llm-speaker {
+  color: #f6b824;
+}
+.llm-text {
+  margin: 0;
+  color: #d5f0c8;
+  font: 13px/1.45 monospace;
+  white-space: pre-wrap;
+}
+.llm-text.llm-streaming {
+  color: #d6f897;
+}
+.llm-pense-emotion {
+  margin: 0;
+  color: #f6b824;
+  font: 12px/1.35 'Green-Sky', monospace;
+  text-transform: uppercase;
+}
+.llm-pense-thought {
+  margin: 5px 0 0;
+  color: #d6f897;
+  font: 13px/1.45 monospace;
+  font-style: italic;
+}
+.llm-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.llm-badge-row .llm-badge {
+  margin-top: 0;
+}
+.llm-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 5px;
+  font: 10px/1.25 monospace;
+  border: 1px solid #354537;
+  background: #0b130d;
+}
+.llm-badge-warn {
+  color: #f6b824;
+  border-color: #82651d;
+}
+.llm-badge-ok {
+  color: #8cf03c;
+  border-color: #4a7a26;
+}
+
+/* --- Composer --- */
+.llm-composer {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: #0b130d;
+  border-top: 2px solid #2b3c2e;
+}
+.llm-input,
+.llm-field-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  background: #070d08;
+  color: #d6f897;
+  border: 1px solid #4e6953;
+  font: 12px/1.35 monospace;
+}
+.llm-input::placeholder,
+.llm-field-control::placeholder {
+  color: #5b785f;
+}
+.llm-input:focus-visible,
+.llm-field-control:focus-visible {
+  outline: 2px solid #d6f897;
+  outline-offset: -1px;
+}
+
+/* --- Buttons --- */
+.llm-btn {
+  flex: none;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  background: #1b2c20;
+  color: #b6e6a4;
+  border: 1px solid #4e6953;
+  box-shadow: 0 2px 0 #070d08;
+  font: 11px/1.1 'Open Gorton', monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.llm-btn:hover:not(:disabled) {
+  background: #243b2a;
+  color: #d6f897;
+}
+.llm-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #070d08;
+}
+.llm-btn:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.llm-btn-primary {
+  background: #2e4b2b;
+  color: #d6f897;
+  border-color: #7ea874;
+}
+.llm-btn-primary:hover:not(:disabled) {
+  background: #3a5f36;
+}
+.llm-btn-warn {
+  background: #4b3818;
+  color: #f6b824;
+  border-color: #96722a;
+}
+.llm-btn-inline {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+/* --- Settings Form --- */
+.llm-settings {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4e6953 #0b130d;
+}
+.llm-settings-form {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.llm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.llm-field label {
+  color: #9ad284;
+  font: 10px/1.2 'Open Gorton', monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.llm-inline-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.llm-inline-row > .llm-field-control {
+  flex: 1;
+}
+.llm-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d6f897;
+  font: 12px/1.3 monospace;
+  cursor: pointer;
+}
+.llm-check-row input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #8cf03c;
+}
+.llm-hint {
+  margin: 0;
+  color: #8bb57e;
+  font: 11px/1.3 monospace;
+}
+.llm-security-note {
+  margin: 0;
+  padding: 6px 8px;
+  background: #142019;
+  border-left: 3px solid #f6b824;
+  color: #c2daa8;
+  font: 11px/1.4 monospace;
+}
+.llm-form-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.llm-status-line {
+  margin: 0;
+  min-height: 1.3em;
+  color: #8cf03c;
+  font: 11px/1.35 monospace;
+  overflow-wrap: anywhere;
+}
+.llm-status-line.is-error {
+  color: #e27868;
+}
+
+/* --- Model Search Combobox --- */
+.llm-combobox {
+  position: relative;
+}
+.llm-combo-input-wrap {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+.llm-combo-input-wrap > .llm-field-control {
+  flex: 1;
+  padding-right: 26px;
+}
+.llm-combo-toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 24px;
+  padding: 0;
+  background: #142019;
+  color: #9ad284;
+  border: 0;
+  border-left: 1px solid #354537;
+  font: 11px/1 monospace;
+  cursor: pointer;
+}
+.llm-combo-toggle:hover:not(:disabled) {
+  background: #1d2f22;
+  color: #d6f897;
+}
+.llm-combo-toggle:disabled {
+  opacity: .4;
+  cursor: default;
+}
+.llm-combo-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  z-index: 10;
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #070d08;
+  border: 2px solid #7ea874;
+  box-shadow: 0 3px 0 #040705;
+  scrollbar-width: thin;
+  scrollbar-color: #4e6953 #0b130d;
+}
+.llm-combo-meta {
+  position: sticky;
+  top: 0;
+  padding: 4px 8px;
+  background: #101910;
+  color: #8bb57e;
+  border-bottom: 1px solid #2b3c2e;
+  font: 10px/1.3 monospace;
+}
+.llm-combo-option {
+  padding: 5px 8px;
+  border-bottom: 1px solid #18251b;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.llm-combo-option:last-child {
+  border-bottom: 0;
+}
+.llm-combo-option:hover,
+.llm-combo-option.is-active {
+  background: #1f3323;
+}
+.llm-combo-option.is-active {
+  border-left: 3px solid #d6f897;
+  padding-left: 5px;
+}
+.llm-combo-id {
+  color: #d6f897;
+  font: 11px/1.25 monospace;
+  overflow-wrap: anywhere;
+}
+.llm-combo-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  color: #8bb57e;
+  font: 10px/1.25 monospace;
+}
+.llm-combo-name {
+  color: #9ad284;
+}
+.llm-combo-ctx {
+  color: #7ea874;
+}
+.llm-combo-price {
+  color: #f6b824;
+}
+.llm-combo-free {
+  color: #8cf03c;
+  font-weight: bold;
+}

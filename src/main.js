@@ -20,6 +20,7 @@ import { ReplayPresentation } from './replay-presentation.js';
 import { setupDeveloper, GAME_TOOLS, persistOption } from './header.js';
 import { setupBook, setupPamphlet, BOX, MANUAL } from './book.js';
 import { setupDesk } from './desk.js';
+import { setupLlmUi } from './llm/ui.js';
 
 setupBook(document.getElementById('box'), BOX);
 setupPamphlet(document.getElementById('note'));
@@ -33,7 +34,13 @@ const log = text => console.log(text);
 const canvas = document.getElementById('screen');
 const screenFocus = document.getElementById('screen-focus');
 const game = document.getElementById('game');
+const playArea = document.getElementById('play-area');
 const monitor = document.getElementById('monitor');
+const llmPanel = document.getElementById('llm-panel');
+const llmToggle = document.getElementById('llm-toggle');
+const LLM_DOCK_WIDTH = 340;
+const LLM_DOCK_GAP = 12;
+const LLM_DOCK_MIN_VIEWPORT = 960;
 // Browser fullscreen (F11) does not set document.fullscreenElement.
 const fullscreenMode = matchMedia('(display-mode: fullscreen)');
 const ctx = canvas.getContext('2d');
@@ -84,6 +91,12 @@ function fit() {
   if (!landscape && !replayControls.hidden) availableHeight -= replayControls.offsetHeight + 8;
   const aspect = ASPECTS[options.aspect] ?? 1;
   const playing = !document.documentElement.classList.contains('monitor-away');
+  const llmDocked = !bare && playing && !!llmPanel && !llmPanel.hidden
+    && document.documentElement.clientWidth >= LLM_DOCK_MIN_VIEWPORT;
+  document.documentElement.classList.toggle('llm-docked', llmDocked);
+  const monitorAvailableWidth = llmDocked
+    ? Math.max(320, availableWidth - LLM_DOCK_WIDTH - LLM_DOCK_GAP)
+    : availableWidth;
   const strips = bare || !playing ? ['none'] : ['full', 'compact', 'none'];
   const cases = bare || !cabinetSurround ? ['caseless'] : ['cabinet', 'cropped', 'caseless'];
   let fitted;
@@ -92,7 +105,7 @@ function fit() {
     document.documentElement.dataset.strip = band;
     const height = availableHeight - (band === 'none' ? 0 : benchStrip.getBoundingClientRect().height);
     for (const mode of cases) {
-      fitted = sizeMonitor(mode, availableWidth, height, aspect, bare);
+      fitted = sizeMonitor(mode, monitorAvailableWidth, height, aspect, bare);
       if (fitted.scale >= 1) break search;
     }
   }
@@ -100,7 +113,7 @@ function fit() {
   if (fitted.scale < 1) for (const band of strips) {
     document.documentElement.dataset.strip = band;
     const height = availableHeight - (band === 'none' ? 0 : benchStrip.getBoundingClientRect().height);
-    fitted = sizeMonitor('caseless', availableWidth, height, aspect, bare, 1);
+    fitted = sizeMonitor('caseless', monitorAvailableWidth, height, aspect, bare, 1);
     if (fitted.glassHeight <= height || band === 'none') break;
   }
   const { mode, padding, scale, width, glassWidth, glassHeight } = fitted;
@@ -119,7 +132,7 @@ function fit() {
   if (cabinetFit) {
     monitor.style.setProperty('--mm', `${fitted.mm}px`);
     monitor.style.setProperty('--chin', `${fitted.chin}px`);
-    monitor.style.setProperty('--clip', `${Math.max(0, (width - availableWidth) / 2)}px`);
+    monitor.style.setProperty('--clip', `${Math.max(0, (width - monitorAvailableWidth) / 2)}px`);
   }
   const glass = document.getElementById('glass');
   glass.style.width = `${glassWidth}px`;
@@ -130,8 +143,11 @@ function fit() {
   canvas.parentElement.style.width = canvas.style.width;
   canvas.parentElement.style.setProperty('--menu-top', `${PANEL_ROW * 8 * scale}px`);
   canvas.parentElement.style.setProperty('--menu-height', `${PANEL_ROWS * 8 * scale}px`);
-  game.style.width = bare || narrow ? '' : `${width}px`;
+  const totalWidth = width + (llmDocked ? LLM_DOCK_WIDTH + LLM_DOCK_GAP : 0);
+  game.style.width = bare || narrow ? '' : `${totalWidth}px`;
   monitor.style.setProperty('--scale', scale);
+  if (llmDocked) playArea.style.setProperty('--llm-dock-height', `${monitor.offsetHeight}px`);
+  else playArea.style.removeProperty('--llm-dock-height');
   const dpr = window.devicePixelRatio || 1;
   const { row, scan, stripe, stripes, blur } = crtVars(scale, dpr);
   const top = canvas.getBoundingClientRect().top * dpr;
@@ -198,10 +214,16 @@ canvas.focus({ preventScroll: true });
 
 const POWER_KEY = 'btr.power';
 const TOUCH_LOG_LINES = 16;
-loadData((path) => fetch(`/${path}`).then((r) => {
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  return r.json();
-})).then((data) => {
+const loadPersonas = () => fetch('/data/npc-personas.json')
+  .then((r) => (r.ok ? r.json() : { personas: {} }))
+  .catch(() => ({ personas: {} }));
+Promise.all([
+  loadData((path) => fetch(`/${path}`).then((r) => {
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    return r.json();
+  })),
+  loadPersonas(),
+]).then(([data, personas]) => {
   const params = new URLSearchParams(location.search);
   const stick = new Keyboard();
   let debug = params.has('debug') || options.debug;
@@ -235,6 +257,7 @@ loadData((path) => fetch(`/${path}`).then((r) => {
       const entry = saveSlots.read(slot);
       if (!entry) throw new Error('Slot is empty');
       session.load(entry.bytes, { keepMenu: true });
+      llmUi?.syncRoom(session.state, { closePanel: true });
     },
   };
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -394,6 +417,7 @@ loadData((path) => fetch(`/${path}`).then((r) => {
   rewindRoomButton.onclick = () => {
     if (!debug || paused || !session.canBackRoom) return;
     session = session.backRoom(); state = session.state;
+    llmUi?.syncRoom(state);
     acc = 0;
     speaker.silence(); release(); saveNow(); draw();
     canvas.focus({ preventScroll: true });
@@ -525,6 +549,7 @@ loadData((path) => fetch(`/${path}`).then((r) => {
         initial: { mode: 'cold' }, seed: crypto.getRandomValues(new Uint32Array(1))[0], saves,
       });
       state = session.state;
+      llmUi?.syncRoom(state, { closePanel: true });
       paperKey = null;
       speaker.silence(); speaker.suspend();
       frozen = true;
@@ -543,9 +568,27 @@ loadData((path) => fetch(`/${path}`).then((r) => {
   const pause = () => { paused = true; dropInput(); speaker.silence(); };
   const resume = () => { dropInput(); paused = false; last = performance.now(); };
   const hold = () => { held = true; dropInput(); };
+  const llmUi = llmPanel ? setupLlmUi({
+    panel: llmPanel,
+    toggleButton: llmToggle,
+    data,
+    personas,
+    getState: () => state,
+    focusCanvas: () => canvas.focus({ preventScroll: true }),
+    handoffKey: e => {
+      canvas.focus({ preventScroll: true });
+      restoreFocus();
+      stick.map({
+        key: e.key, code: e.code, target: canvas, repeat: e.repeat,
+        metaKey: e.metaKey, altKey: e.altKey, ctrlKey: e.ctrlKey,
+      });
+    },
+    onLayoutChange: fit,
+  }) : null;
   desk.onChange = stage => {
     if (stage === 'map') { paintPaperMap(); centerMap(); }
     const playing = stage === 'play';
+    if (!playing) llmUi?.close();
     document.documentElement.classList.toggle('monitor-away', !playing);
     fit();
     if (!playing) { if (powered) hold(); return; }
@@ -627,6 +670,7 @@ loadData((path) => fetch(`/${path}`).then((r) => {
       closeHelp();
       if (session.playback) stopReplay();
       session.menu();
+      llmUi?.syncRoom(state, { closePanel: true });
       speaker.silence();
       saveNow();
     } else if (view === 'map') desk.show('map');
@@ -713,6 +757,10 @@ loadData((path) => fetch(`/${path}`).then((r) => {
   });
   for (const type of ['pointerdown', 'pointerup']) canvas.addEventListener(type, e => {
     if (paused) return;
+    if (type === 'pointerdown' && e.button === 0 && llmUi?.isOpen
+        && !document.documentElement.classList.contains('llm-docked')) {
+      llmUi.close();
+    }
     // Pointer steering prevents the browser's default focus transfer.
     if (type === 'pointerdown' && e.button === 0) canvas.focus({ preventScroll: true });
     if (held) { if (type === 'pointerdown') release(); return; }
@@ -743,6 +791,7 @@ loadData((path) => fetch(`/${path}`).then((r) => {
   function stopReplay() {
     if (!returnSession) return;
     session = returnSession; state = session.state; returnSession = null;
+    llmUi?.syncRoom(state);
     seekRoom = null; acc = 0;
     speaker.silence(); release(); fit();
   }
@@ -808,7 +857,7 @@ loadData((path) => fetch(`/${path}`).then((r) => {
   // Restore before Keyboard latches the first key, so resuming cannot erase it.
   addEventListener('keydown', restoreFocus, true);
   canvas.addEventListener('pointerenter', e => {
-    if (e.pointerType !== 'mouse' || paused || held) return;
+    if (e.pointerType !== 'mouse' || paused || held || llmUi?.isEditingText) return;
     canvas.focus({ preventScroll: true });
     restoreFocus();
   });
@@ -830,6 +879,7 @@ loadData((path) => fetch(`/${path}`).then((r) => {
         if (saveNow()) log(`Loaded ${file.name}`);
       }
       held = false; acc = 0; seekRoom = null;
+      llmUi?.syncRoom(state, { closePanel: true });
       dropInput(); canvas.focus({ preventScroll: true });
       fit(); draw();
       speaker.silence();
@@ -902,12 +952,19 @@ loadData((path) => fetch(`/${path}`).then((r) => {
         seekRoom = null; log(err.message);
       }
       if (previousTitle !== state.title) pointer.cancel();
-      else if (previousRoom !== state.room) pointer.changeRoom();
+      else if (previousRoom !== state.room) {
+        pointer.changeRoom();
+        llmUi?.syncRoom(state);
+      }
       autosave.save(session);
       if (seekRoom != null) state.events.length = 0;
-      else speaker.frame(state);
+      else {
+        if (!session.playback) llmUi?.handleEvents(state);
+        speaker.frame(state);
+      }
       const messageChanged = seekRoom == null && session.playback && presentation.observe(session);
       acc = Math.max(0, acc - delay);
+      if (paused) { acc = 0; break; }
       if (session.playbackDone) {
         seekRoom = null; acc = 0;
         break;

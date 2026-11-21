@@ -62,7 +62,10 @@ export function cardList(html) {
 export function moduleGraph(read, entry) {
   const seen = new Set([entry]);
   for (const name of seen) {
-    for (const [, dep] of read(name).matchAll(/^(?:import|export)\b[^;]*?\bfrom '\.\/([\w-]+\.js)'/gm)) seen.add(dep);
+    for (const [, spec] of read(name).matchAll(/^(?:import|export)\b[^;]*?\bfrom '(\.\.?\/[\w./-]+\.js)'/gm)) {
+      const resolved = new URL(spec, `https://local/${name}`).pathname.slice(1);
+      seen.add(resolved);
+    }
   }
   return [...seen];
 }
@@ -96,7 +99,7 @@ export function buildSite(out) {
       nav: read('nav.html').replace(`href="/${page === 'play' ? '' : page}"`, '$& aria-current="page"'),
       developer: page === 'play' ? '' : developer,
       helpButton: page === 'play' ? '<button id="help" aria-label="Help" aria-keyshortcuts="? h" title="Help (?)"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8"/><path d="M7.5 7a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M10 13v1" stroke-linecap="round"/></svg></button>' : '',
-      styles: page === 'play' ? `<link rel="stylesheet" href="/game.css"><link rel="stylesheet" href="/dev-notes.css">\n${preloads(read)}` : '',
+      styles: page === 'play' ? `<link rel="stylesheet" href="/game.css"><link rel="stylesheet" href="/dev-notes.css"><link rel="stylesheet" href="/llm.css">\n${preloads(read)}` : '',
       content: page === 'play' ? read('play.html').replace('{{help}}', () => help).replace('{{developer}}', () => developer).replace('{{note}}', () => marked.parse(foreword)).replace('{{cover}}', () => coverThumb(foreword))
         : `<main id="${page}" class="reading-page">\n${(page === 'resources' ? cardList : String)(marked.parse(read(`${page}.md`)))}</main>`,
       scripts: `<script type="module" src="/${page === 'play' ? 'main' : 'reading'}.js"></script>
