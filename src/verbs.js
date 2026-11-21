@@ -12,12 +12,13 @@ import { advanceHour, loseDay, timeOfDay, kidnap, DREAM } from './clock.js';
 import { startTune, SFX, sfx } from './audio.js';
 import { acquired } from './progress.js';
 import { statusPanelRows } from './status.js';
+import { cheatOn } from './cheats.js';
 
 export const MENU = [
   ['PAUSE', 'TAKE', 'DROP', 'EXAMINE', 'STATUS'],
   ['SPEAK', 'BUY', 'SELL', 'INVENTORY', 'RENEW'],
   ['PENSE', 'USE', 'HEAL', 'GRUNSPREKE', 'MENU'],
-  ['OFFER', 'EAT', 'REST', 'KINIPORT', ''],
+  ['OFFER', 'EAT', 'REST', 'KINIPORT', 'CHEATS'],
 ];
 const MENU_COLS = [0, 7, 13, 19, 31];
 const MENU_WIDTHS = [7, 6, 6, 12, 8];
@@ -34,7 +35,7 @@ const GROWN_LIMB_TILE = 223;
 const TAKE_ANYWHERE = new Set([28, 59, 75, 81]);
 const CHAMBER_ROOM = 74;
 const SKY_NID_ROOM = 9;
-const NO_TRAILING_READ = new Set(['DROP', 'PAUSE', '']);
+const NO_TRAILING_READ = new Set(['DROP', 'PAUSE', 'CHEATS', '']);
 const WOKE = Symbol('woke');
 const REST_DELAY_TICKS = 20;
 const NID_HOST = {
@@ -106,7 +107,7 @@ export function* runMenu(state) {
   sfx(state, SFX.confirm);
   clearPanel(state);
   const fn = VERBS[verb];
-  const result = state.commands && !state.demo && !['PAUSE', 'MENU', 'INVENTORY', 'STATUS', ''].includes(verb)
+  const result = state.commands && !state.demo && !['PAUSE', 'MENU', 'INVENTORY', 'STATUS', 'CHEATS', ''].includes(verb)
     ? yield* chooseCommand(state, verb) : fn ? yield* fn(state) : undefined;
   if (result === WOKE) return;
   if (result === CANCELLED) return clearPanel(state);
@@ -123,7 +124,7 @@ function lacksSkill(state, limit, energy) {
     sayWrapped(state, 'YOU LACK THE SPIRIT SKILL');
     return true;
   }
-  if (p.spiritEnergy < energy) {
+  if (p.spiritEnergy < energy && !cheatOn(state, 'infiniteSpirit')) {
     sayWrapped(state, 'YOU NEED MORE SPIRIT ENERGY');
     return true;
   }
@@ -232,7 +233,7 @@ function* use(state) {
     }
     case CLASS.BEAK:
       if (!cut(state, bramble)) return sayWrapped(state, 'THE BEAK IS USELESS HERE');
-      if (Math.floor(state.rng() * 16) === 0) {
+      if (!cheatOn(state, 'unbreakableBeak') && Math.floor(state.rng() * 16) === 0) {
         destroy(o);
         sfx(state, SFX.knockdown);
         return sayWrapped(state, 'THE TRENCHER BEAK BREAKS');
@@ -284,7 +285,7 @@ function* eat(state) {
       if (p.people === 'Erdling') sayWrapped(state, 'THE LAPAN IS GOOD');
       else {
         sayWrapped(state, 'THE LAPAN HAS A STRANGE TASTE');
-        p.spiritEnergy = Math.max(0, p.spiritEnergy - 15);
+        if (!cheatOn(state, 'infiniteSpirit')) p.spiritEnergy = Math.max(0, p.spiritEnergy - 15);
       }
       return feed(state, 5);
     case CLASS.BREAD:
@@ -297,7 +298,7 @@ function* eat(state) {
       advanceHour(state);
       advanceHour(state);
       sayWrapped(state, 'YOU FEEL STRANGE.  TIME PASSES.');
-      p.spiritEnergy = Math.max(0, p.spiritEnergy - 15);
+      if (!cheatOn(state, 'infiniteSpirit')) p.spiritEnergy = Math.max(0, p.spiritEnergy - 15);
       return;
     case CLASS.ELIXER:
       state.progress.elixirs += 1;
@@ -313,7 +314,7 @@ function* eat(state) {
 function* heal(state) {
   const p = state.player;
   if (lacksSkill(state, 15, 5)) return;
-  p.spiritEnergy -= 5;
+  if (!cheatOn(state, 'infiniteSpirit')) p.spiritEnergy -= 5;
   p.food = Math.min(p.foodCap, p.food + 2);
   p.rest = Math.min(p.restCap, p.rest + 2);
   sayWrapped(state, 'YOU HEAL YOURSELF');
@@ -331,7 +332,7 @@ function* grunspreke(state) {
     return sayWrapped(state, "GRUNSPREKING DOESN'T WORK HERE");
   }
   state.screen[target.row * COLS + target.col] = GROWN_LIMB_TILE;
-  p.spiritEnergy -= 2;
+  if (!cheatOn(state, 'infiniteSpirit')) p.spiritEnergy -= 2;
   sayWrapped(state, 'THE LIMB GROWS');
 }
 
@@ -382,7 +383,7 @@ function* kiniport(state) {
         p.col = to.col;
         p.row = to.row;
         p.lastGood = { col: p.col, row: p.row };
-        p.spiritEnergy -= 10;
+        if (!cheatOn(state, 'infiniteSpirit')) p.spiritEnergy -= 10;
         return;
       }
     }
@@ -412,7 +413,7 @@ function* kiniport(state) {
       o.row = to.row;
       repaintObjectCells(state, from.col, from.row);
       repaintObjectCells(state, o.col, o.row);
-      p.spiritEnergy -= 5;
+      if (!cheatOn(state, 'infiniteSpirit')) p.spiritEnergy -= 5;
       return;
     }
   } finally {
@@ -502,7 +503,7 @@ function* rest(state) {
     advanceHour(state);
     p.rest = Math.min(p.restCap, p.rest + 4);
     const host = state.creature && state.creature.def;
-    if (!host || flagsOf(state, host).banished || !NID_HOST[host.params.on_rest]) continue;
+    if (cheatOn(state, 'pacifyHazards') || !host || flagsOf(state, host).banished || !NID_HOST[host.params.on_rest]) continue;
     runNidHost(state, host);
     if (host.params.on_rest.startsWith('kidnap')) return;
   }
@@ -520,11 +521,16 @@ function* pause(state) {
   clearPanel(state);
 }
 
+function* cheats(state) {
+  clearPanel(state);
+  if (!state.demo) state.events.push({ cheats: { action: 'toggle' } });
+}
+
 const VERBS = {
   PAUSE: pause, TAKE: take, DROP: drop, EXAMINE: examine, STATUS: status,
   SPEAK: speak, BUY: buy, SELL: sell, INVENTORY: inventory, RENEW: renew,
   PENSE: pense, USE: use, HEAL: heal, GRUNSPREKE: grunspreke, MENU: menu,
-  OFFER: offer, EAT: eat, REST: rest, KINIPORT: kiniport,
+  OFFER: offer, EAT: eat, REST: rest, KINIPORT: kiniport, CHEATS: cheats,
 };
 
 
@@ -645,7 +651,7 @@ export function restTick(state) {
   const p = state.player;
   p.rest = Math.min(p.restCap, p.rest + 4);
   const host = state.creature?.def;
-  if (host && !flagsOf(state, host).banished && NID_HOST[host.params.on_rest]) {
+  if (!cheatOn(state, 'pacifyHazards') && host && !flagsOf(state, host).banished && NID_HOST[host.params.on_rest]) {
     runNidHost(state, host);
     if (host.params.on_rest.startsWith('kidnap')) state.resting = null;
   }

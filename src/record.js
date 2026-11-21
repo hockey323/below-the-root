@@ -3,10 +3,11 @@ import { newState, startQuest, startDemo, endDemo, tick, canOpenCommandMenu, ope
 import { shellFrame, coldStart, openMenu } from './shell.js';
 import { enterRoom, cell, isSupport } from './world.js';
 import { IDLE, isIdle } from './input.js';
-import { importSave, toBase64, fromBase64 } from './save.js';
+import { exportSave, importSave, toBase64, fromBase64 } from './save.js';
 import { skipTune } from './audio.js';
 import { clearPanel } from './panel.js';
 import { COMMANDS, commandDraft, executeCommand } from './verbs.js';
+import { anyCheatActive } from './cheats.js';
 
 export const RECORD_VERSION = 3;
 export const ENGINE_VERSION = 'btr-quest-1';
@@ -328,6 +329,35 @@ export class Session {
     if (press && this.skippable) this.skipTune();
   }
 
+  cheatBoundary() {
+    const s = this.state;
+    if (!s.quest || !s.room || !s.nidPlace || s.demo || s.ended || s.progress?.won || s.timeUp) return null;
+    try {
+      const bytes = exportSave(s);
+      const initial = { mode: 'import', state: toBase64(bytes) };
+      const draft = newState(s.data, { read: () => IDLE }, { rng: random(this.seed) });
+      importSave(draft, bytes);
+      return {
+        format: 'below-the-root-record',
+        version: RECORD_VERSION,
+        engine: ENGINE_VERSION,
+        seed: this.seed,
+        initial,
+        events: [],
+        endpoint: { kind: 'start' },
+        checkpoint: checkpoint(draft),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  reanchorCheat() {
+    this.state.cheated = true;
+    const boundary = this.cheatBoundary();
+    if (boundary) this.boundary = boundary;
+  }
+
   noteBoundary() {
     if (!this.record || this.state.demo) return;
     const s = this.state;
@@ -346,7 +376,8 @@ export class Session {
     if (room || (complete && !this.completed)) {
       const endpoint = complete ? { kind: 'complete' } : start ? { kind: 'start' } : { kind: 'room', visit: s.visit };
       const record = this.record, count = record.events.length;
-      this.boundary = { ...record, endpoint, checkpoint: checkpoint(s),
+      const cheated = (s.cheated || anyCheatActive(s.cheats)) ? this.cheatBoundary() : null;
+      this.boundary = cheated ?? { ...record, endpoint, checkpoint: checkpoint(s),
         // Events are immutable once applied. Materialize the preserved prefix
         // only on export; replaying many boundaries must not copy every prefix.
         get events() { return record.events.slice(0, count); } };
@@ -456,7 +487,7 @@ export class Session {
     return this.restoreAt(boundary ?? { simticks: 0, eventIndex: 0 });
   }
   get canBackRoom() {
-    return !this.playback && !this.state.demo && this.roomChanges > 0;
+    return !this.playback && !this.state.demo && !this.state.cheated && this.roomChanges > 0;
   }
   backRoom() {
     if (!this.canBackRoom) return this;

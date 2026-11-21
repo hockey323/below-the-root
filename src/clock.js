@@ -3,6 +3,7 @@
 import { enterRoom } from './world.js';
 import { lieDown, idleFrame } from './player.js';
 import { sayWrapped } from './panel.js';
+import { cheatOn } from './cheats.js';
 
 // creatures.md, Ambush and Nid traps: the two kidnaps cost no time
 const KIDNAP = {
@@ -26,7 +27,7 @@ export function timeOfDay(state) {
 
 // frozen from the sleep in the sky nid until the doorway back out of the clouds
 export function clockTick(state) {
-  if (state.dream) return;
+  if (state.dream || cheatOn(state, 'freezeClock')) return;
   const c = state.clock;
   c.ticks += 1;
   if (c.ticks >= TICKS_PER_HOUR) advanceHour(state);
@@ -47,12 +48,17 @@ export function advanceHour(state) {
     return;
   }
   drain(state);
-  p.spiritEnergy = Math.min(p.spiritLimit, p.spiritEnergy + 5);
+  p.spiritEnergy = cheatOn(state, 'infiniteSpirit') ? p.spiritLimit : Math.min(p.spiritLimit, p.spiritEnergy + 5);
 }
 
 // below zero clamps; the day is only lost while the room loop is running
 function drain(state) {
   const p = state.player;
+  if (cheatOn(state, 'maxFoodRest')) {
+    p.food = p.foodCap;
+    p.rest = p.restCap;
+    return;
+  }
   p.food -= 1;
   if (p.food < 0) {
     p.food = 0;

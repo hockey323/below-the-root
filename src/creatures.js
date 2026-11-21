@@ -1,6 +1,7 @@
 // docs/spec/creatures.md: one creature per room -- spawn, movement, contact, ambush
 
 import { cell, isSolid, isSupport } from './world.js';
+import { cheatOn } from './cheats.js';
 
 const HOSTILE = 'hostile_animal';
 const AMBUSHER = 'ambusher';
@@ -109,6 +110,7 @@ function ahead(state, c, offsets) {
 
 // a snake or spider: the knock-down is queued as a ten-row fall and lands on the next step
 function contact(state, c) {
+  if (cheatOn(state, 'pacifyHazards')) return;
   const p = state.player;
   if (p.knockdown) return;
   if (p.row !== c.row && p.row !== c.row - 1) return;
@@ -116,6 +118,7 @@ function contact(state, c) {
 }
 
 function ambush(state, c) {
+  if (cheatOn(state, 'pacifyHazards')) return false;
   const p = state.player;
   if (Math.abs(p.row - c.row) > 1) return false;
   if (p.col < c.col - 2 || p.col > c.col + 1) return false;
@@ -144,8 +147,10 @@ export function creatureInReach(state) {
 export function banish(state, c) {
   const p = state.player;
   flagsOf(state, c.def).banished = true;
-  p.spiritLimit = Math.max(0, p.spiritLimit - c.def.params.wand_of_befal_spirit_cost);
-  p.spiritEnergy = 0;
+  if (!cheatOn(state, 'infiniteSpirit')) {
+    p.spiritLimit = Math.max(0, p.spiritLimit - c.def.params.wand_of_befal_spirit_cost);
+    p.spiritEnergy = 0;
+  }
   state.creature = null;
 }
 

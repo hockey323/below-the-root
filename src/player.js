@@ -8,6 +8,7 @@ import { sayWrapped } from './panel.js';
 import { spend } from './clock.js';
 import { carriedOf, destroy } from './inventory.js';
 import { SFX, sfx } from './audio.js';
+import { cheatOn } from './cheats.js';
 
 const KNOCKDOWN_FALL = 6;
 const FRAME = {
@@ -317,7 +318,7 @@ function startKnockdown(state) {
   p.period = 15;
   sfx(state, SFX.knockdown);
   spend(state, 64);
-  if (Math.floor(state.rng() * 16) === 0) tearShuba(state);
+  if (!cheatOn(state, 'unbreakableShuba') && Math.floor(state.rng() * 16) === 0) tearShuba(state);
 }
 
 function tearShuba(state) {
@@ -352,6 +353,13 @@ function afterMove(state, clearFall) {
   if (own === 'bramble' && p.fallen < 2 && !p.gliding) return knockBack(state, false);
   if (own === 'wall' || (!p.crawling && role(state, s.head) === 'wall')) return knockBack(state, true);
   if (own === 'water') {
+    if (cheatOn(state, 'pacifyHazards')) {
+      p.col = p.lastGood.col;
+      p.row = p.lastGood.row;
+      cancelMotion(p);
+      p.frame = idleFrame(p);
+      return;
+    }
     state.stop = { reason: 'drown' };
     return;
   }

@@ -6,6 +6,7 @@ import { clearPanel, sayWrapped } from './panel.js';
 import { DREAM } from './clock.js';
 import { startTune } from './audio.js';
 import { passedGate } from './progress.js';
+import { cheatOn } from './cheats.js';
 
 export const COLS = 40;
 export const ROWS = 20;
@@ -155,13 +156,13 @@ export function burnLamp(state) {
 }
 
 export function isLit(state) {
-  return !state.room.underground || !!state.lamp
+  return !state.room.underground || cheatOn(state, 'alwaysLit') || !!state.lamp
     || state.objects.some((o) => o.class === CLASS.SPIRIT_LAMP && o.exists && o.carried);
 }
 
 // a guarded door: the guard's banished flag is the gate's permanent flag, else paid this visit
 function gateLocked(state, door) {
-  if (!door.lock) return false;
+  if (!door.lock || cheatOn(state, 'bypassGates')) return false;
   const guard = state.data.creatureByRoom.get(state.room.room);
   if (guard && state.flags[guard.state_id].banished) return false;
   return !state.paid;

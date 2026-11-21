@@ -55,25 +55,52 @@ test('keyboard navigation continues from the pointer highlight', async () => {
   assert.ok(state.itemPicker?.readOnly);
 });
 
-test('blank menu cells refuse pointer and directional selection', async () => {
+test('CHEATS occupies the bottom-right menu cell and out-of-bounds menu cells return null', async () => {
   const { data, pomma } = await talkFixture();
   assert.deepEqual(menuChoiceAt(32, 0), { col: 4, row: 0 });
-  assert.deepEqual(menuChoiceAt(32, 2), { col: 4, row: 2 });
-  assert.equal(menuChoiceAt(32, 3), null);
   assert.deepEqual(menuChoiceAt(32, 1), { col: 4, row: 1 });
+  assert.deepEqual(menuChoiceAt(32, 2), { col: 4, row: 2 });
+  assert.deepEqual(menuChoiceAt(32, 3), { col: 4, row: 3 });
+  assert.equal(menuChoiceAt(-1, 0), null);
+  assert.equal(menuChoiceAt(40, 3), null);
+  assert.equal(menuChoiceAt(32, 4), null);
   const walked = questState(data, pomma);
   const g = runMenu(walked);
   g.next();
   for (const input of menu('MENU').slice(0, -1)) g.next(input);
   g.next(J.down);
   g.next(J.idle);
-  assert.deepEqual(walked.commandMenuSelection, { col: 4, row: 2 });
+  assert.deepEqual(walked.commandMenuSelection, { col: 4, row: 3 });
+  g.next(J.up);
+  g.next(J.idle);
   g.next(J.up);
   g.next(J.idle);
   g.next(J.left);
   g.next(J.idle);
   g.next(J.fire);
   assert.ok(walked.itemPicker?.readOnly);
+});
+
+test('selecting CHEATS emits a cheats toggle event immediately without pausing for dismissal', async () => {
+  const { data, pomma } = await talkFixture();
+  const s = questState(data, pomma);
+  const script = [...menu('CHEATS')];
+  s.input = reader(() => script.shift() ?? J.idle);
+  s.active = true;
+  assert.ok(openCommandMenu(s));
+  for (let i = 0; s.verb && i < 1000; i++) tick(s);
+  assert.equal(s.verb, null);
+  assert.equal(script.length, 0);
+  assert.deepEqual(s.events.filter(e => 'cheats' in e), [{ cheats: { action: 'toggle' } }]);
+
+  const demo = questState(data, pomma);
+  demo.demo = { name: 'quest' };
+  const demoScript = [...menu('CHEATS')];
+  demo.input = reader(() => demoScript.shift() ?? J.idle);
+  demo.active = true;
+  startVerb(demo, runMenu(demo));
+  for (let i = 0; demo.verb && i < 1000; i++) tick(demo);
+  assert.equal(demo.events.filter(e => 'cheats' in e).length, 0);
 });
 
 test('eating food keeps its result message until the next input', async () => {

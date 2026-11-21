@@ -4,6 +4,7 @@ import { cell, role } from './world.js';
 import { print, clearPanel, panelText, PANEL_ROW, PANEL_ROWS, PANEL_COLS } from './panel.js';
 import { fireUp, directionPress } from './input.js';
 import { CLASS } from './data.js';
+import { cheatOn } from './cheats.js';
 
 export function carried(state) {
   return state.objects.filter((o) => o.exists && o.carried);
@@ -43,7 +44,7 @@ export function carryLimit(state) {
 
 // Weightless items can always be carried; weighted items must stay below the limit.
 export function canCarry(state, weight) {
-  return weight === 0 || weightCarried(state) + weight < carryLimit(state);
+  return cheatOn(state, 'ignoreWeight') || weight === 0 || weightCarried(state) + weight < carryLimit(state);
 }
 
 export function destroy(o) {

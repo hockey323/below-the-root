@@ -76,6 +76,7 @@ export function setupLlmUi({
   getState,
   focusCanvas = () => {},
   handoffKey = null,
+  onOpen = () => {},
   onLayoutChange = () => {},
   storages = {},
   fetchFn = globalThis.fetch,
@@ -771,6 +772,7 @@ export function setupLlmUi({
   }
 
   function open(view = 'chat', { focusTarget = null } = {}) {
+    onOpen();
     const wasHidden = panel.hidden;
     if (wasHidden) {
       panel.hidden = false;

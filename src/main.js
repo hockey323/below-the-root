@@ -21,6 +21,7 @@ import { setupDeveloper, GAME_TOOLS, persistOption } from './header.js';
 import { setupBook, setupPamphlet, BOX, MANUAL } from './book.js';
 import { setupDesk } from './desk.js';
 import { setupLlmUi } from './llm/ui.js';
+import { setupCheatsUi } from './cheats-ui.js';
 
 setupBook(document.getElementById('box'), BOX);
 setupPamphlet(document.getElementById('note'));
@@ -38,6 +39,7 @@ const playArea = document.getElementById('play-area');
 const monitor = document.getElementById('monitor');
 const llmPanel = document.getElementById('llm-panel');
 const llmToggle = document.getElementById('llm-toggle');
+const cheatsPanel = document.getElementById('cheats-panel');
 const LLM_DOCK_WIDTH = 340;
 const LLM_DOCK_GAP = 12;
 const LLM_DOCK_MIN_VIEWPORT = 960;
@@ -91,7 +93,8 @@ function fit() {
   if (!landscape && !replayControls.hidden) availableHeight -= replayControls.offsetHeight + 8;
   const aspect = ASPECTS[options.aspect] ?? 1;
   const playing = !document.documentElement.classList.contains('monitor-away');
-  const llmDocked = !bare && playing && !!llmPanel && !llmPanel.hidden
+  const sidePanelOpen = (!!llmPanel && !llmPanel.hidden) || (!!cheatsPanel && !cheatsPanel.hidden);
+  const llmDocked = !bare && playing && sidePanelOpen
     && document.documentElement.clientWidth >= LLM_DOCK_MIN_VIEWPORT;
   document.documentElement.classList.toggle('llm-docked', llmDocked);
   const monitorAvailableWidth = llmDocked
@@ -257,6 +260,8 @@ Promise.all([
       const entry = saveSlots.read(slot);
       if (!entry) throw new Error('Slot is empty');
       session.load(entry.bytes, { keepMenu: true });
+      cheatsUi?.applyConfigToState(session.state);
+      cheatsUi?.close();
       llmUi?.syncRoom(session.state, { closePanel: true });
     },
   };
@@ -417,6 +422,7 @@ Promise.all([
   rewindRoomButton.onclick = () => {
     if (!debug || paused || !session.canBackRoom) return;
     session = session.backRoom(); state = session.state;
+    cheatsUi?.applyConfigToState(state);
     llmUi?.syncRoom(state);
     acc = 0;
     speaker.silence(); release(); saveNow(); draw();
@@ -549,6 +555,8 @@ Promise.all([
         initial: { mode: 'cold' }, seed: crypto.getRandomValues(new Uint32Array(1))[0], saves,
       });
       state = session.state;
+      cheatsUi?.applyConfigToState(state);
+      cheatsUi?.close();
       llmUi?.syncRoom(state, { closePanel: true });
       paperKey = null;
       speaker.silence(); speaker.suspend();
@@ -583,12 +591,32 @@ Promise.all([
         metaKey: e.metaKey, altKey: e.altKey, ctrlKey: e.ctrlKey,
       });
     },
+    onOpen: () => cheatsUi?.close(),
     onLayoutChange: fit,
   }) : null;
+  const cheatsUi = cheatsPanel ? setupCheatsUi({
+    panel: cheatsPanel,
+    data,
+    getState: () => state,
+    focusCanvas: () => canvas.focus({ preventScroll: true }),
+    onOpen: () => llmUi?.close(),
+    onLayoutChange: fit,
+    onMutate: ({ roomChanged }) => {
+      if (state.cheated) session.reanchorCheat();
+      if (roomChanged) {
+        pointer.changeRoom();
+        llmUi?.syncRoom(state);
+      }
+      saveNow();
+      draw();
+    },
+  }) : null;
+  cheatsUi?.applyConfigToState(state);
+  if (state.cheated) session.reanchorCheat();
   desk.onChange = stage => {
     if (stage === 'map') { paintPaperMap(); centerMap(); }
     const playing = stage === 'play';
-    if (!playing) llmUi?.close();
+    if (!playing) { llmUi?.close(); cheatsUi?.close(); }
     document.documentElement.classList.toggle('monitor-away', !playing);
     fit();
     if (!playing) { if (powered) hold(); return; }
@@ -670,6 +698,7 @@ Promise.all([
       closeHelp();
       if (session.playback) stopReplay();
       session.menu();
+      cheatsUi?.close();
       llmUi?.syncRoom(state, { closePanel: true });
       speaker.silence();
       saveNow();
@@ -687,6 +716,8 @@ Promise.all([
     if (paused || !session.playback) return;
     release();
     session.continueLive();
+    cheatsUi?.applyConfigToState(state);
+    if (state.cheated) session.reanchorCheat();
     presentation.reset();
     returnSession = null;
     seekRoom = null; acc = 0;
@@ -757,9 +788,10 @@ Promise.all([
   });
   for (const type of ['pointerdown', 'pointerup']) canvas.addEventListener(type, e => {
     if (paused) return;
-    if (type === 'pointerdown' && e.button === 0 && llmUi?.isOpen
+    if (type === 'pointerdown' && e.button === 0
         && !document.documentElement.classList.contains('llm-docked')) {
-      llmUi.close();
+      if (llmUi?.isOpen) llmUi.close();
+      if (cheatsUi?.isOpen) cheatsUi.close();
     }
     // Pointer steering prevents the browser's default focus transfer.
     if (type === 'pointerdown' && e.button === 0) canvas.focus({ preventScroll: true });
@@ -791,6 +823,7 @@ Promise.all([
   function stopReplay() {
     if (!returnSession) return;
     session = returnSession; state = session.state; returnSession = null;
+    cheatsUi?.applyConfigToState(state);
     llmUi?.syncRoom(state);
     seekRoom = null; acc = 0;
     speaker.silence(); release(); fit();
@@ -857,7 +890,7 @@ Promise.all([
   // Restore before Keyboard latches the first key, so resuming cannot erase it.
   addEventListener('keydown', restoreFocus, true);
   canvas.addEventListener('pointerenter', e => {
-    if (e.pointerType !== 'mouse' || paused || held || llmUi?.isEditingText) return;
+    if (e.pointerType !== 'mouse' || paused || held || llmUi?.isEditingText || cheatsUi?.isEditingText) return;
     canvas.focus({ preventScroll: true });
     restoreFocus();
   });
@@ -879,6 +912,8 @@ Promise.all([
         if (saveNow()) log(`Loaded ${file.name}`);
       }
       held = false; acc = 0; seekRoom = null;
+      cheatsUi?.applyConfigToState(state);
+      cheatsUi?.close();
       llmUi?.syncRoom(state, { closePanel: true });
       dropInput(); canvas.focus({ preventScroll: true });
       fit(); draw();
@@ -913,6 +948,7 @@ Promise.all([
     image.data.set(startupTitle ? titleImage(touchPrimary.matches)
       : render(state, statusRows(state, { classic: options.classic })));
     ctx.putImageData(image, 0, 0);
+    if (cheatsUi?.isOpen) cheatsUi.sync(state);
     paintPaperMap();
     if (currentTab !== homeButton) {
       currentTab?.removeAttribute('aria-current');
@@ -955,11 +991,15 @@ Promise.all([
       else if (previousRoom !== state.room) {
         pointer.changeRoom();
         llmUi?.syncRoom(state);
+        cheatsUi?.sync(state);
       }
       autosave.save(session);
       if (seekRoom != null) state.events.length = 0;
       else {
-        if (!session.playback) llmUi?.handleEvents(state);
+        if (!session.playback) {
+          llmUi?.handleEvents(state);
+          cheatsUi?.handleEvents(state);
+        }
         speaker.frame(state);
       }
       const messageChanged = seekRoom == null && session.playback && presentation.observe(session);

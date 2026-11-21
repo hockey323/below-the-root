@@ -1,0 +1,338 @@
+/* Flat-fill, hard-bevel Commodore 1702 hardware styling for Cheats sidebar (zero gradients, zero blur). */
+
+/* --- Docked Side-by-Side Layout & Overlay Fallback --- */
+html.llm-docked #play-area > #cheats-panel {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  width: 340px;
+  height: var(--llm-dock-height, 440px);
+  max-height: none;
+}
+
+html:not(.llm-docked) #cheats-panel {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 6;
+  width: auto;
+  max-width: 560px;
+  height: min(60dvh, 460px);
+  margin: 0 auto;
+}
+
+/* --- Panel Housing (Commodore 1702 Bezel + Phosphor Well) --- */
+#cheats-panel.cheats-shell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px;
+  gap: 8px;
+  background: #a4928a;
+  color: #b6e6a4;
+  border: 2px solid #4b3a31;
+  box-shadow: inset 0 2px 0 #bfaea6, inset 0 -4px 0 #897c78, 4px 4px 0 #00000059;
+  font: 12px/1.4 monospace;
+  text-align: left;
+}
+#play-area:has(#monitor[data-surround="dark"]) #cheats-panel.cheats-shell {
+  background: #232723;
+  border-color: #090d09;
+  box-shadow: inset 0 2px 0 #666b5c, inset 0 -4px 0 #090d09, 4px 4px 0 #00000080;
+}
+
+/* --- Header --- */
+.cheats-header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #3a312b;
+  border: 2px solid #261e1a;
+  box-shadow: inset 0 2px 0 #564a42;
+}
+#play-area:has(#monitor[data-surround="dark"]) .cheats-header {
+  background: #141714;
+  border-color: #090d09;
+  box-shadow: inset 0 2px 0 #2d332d;
+}
+.cheats-title-group {
+  min-width: 0;
+  flex: 1;
+}
+.cheats-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cheats-title {
+  margin: 0;
+  color: #f2ead8;
+  font: 12px/1.2 'Open Gorton', Arial, sans-serif;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.cheats-room-badge {
+  flex: none;
+  padding: 2px 4px;
+  background: #101910;
+  color: #d6f897;
+  border: 1px solid #567;
+  font: 10px/1 'Green-Sky', monospace;
+  text-transform: uppercase;
+}
+.cheats-meta {
+  margin: 3px 0 0;
+  color: #ccbfa5;
+  font: 10px/1.2 monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cheats-header-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cheats-hdr-btn {
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 7px;
+  color: #f2ead8;
+  background: #74655a;
+  border: 1px solid #261e1a;
+  box-shadow: inset 0 1px 0 #948479, 0 2px 0 #261e1a;
+  font: 10px/1 'Open Gorton', Arial, sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.cheats-hdr-btn:hover:not(:disabled) {
+  background: #847468;
+}
+.cheats-hdr-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 0 #948479, 0 1px 0 #261e1a;
+}
+.cheats-hdr-btn:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.cheats-close-btn {
+  min-width: 24px;
+  padding: 0;
+  font: 16px/1 monospace;
+}
+
+/* --- Phosphor Body --- */
+.cheats-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4e6953 #0b130d;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #101910;
+  border: 2px solid #261e1a;
+  box-shadow: inset 0 2px 0 #070c07;
+}
+.cheats-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #223225;
+}
+.cheats-section:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.cheats-section-title {
+  margin: 0;
+  color: #f6b824;
+  font: 10px/1.2 'Open Gorton', monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* --- Toggles --- */
+.cheats-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cheats-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d6f897;
+  font: 12px/1.25 monospace;
+  cursor: pointer;
+}
+.cheats-check-row input[type="checkbox"] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #8cf03c;
+}
+
+/* --- Buttons & Grids --- */
+.cheats-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cheats-btn-row > .cheats-btn {
+  flex: 1 1 auto;
+}
+.cheats-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.cheats-btn {
+  box-sizing: border-box;
+  padding: 5px 7px;
+  background: #1b2c20;
+  color: #b6e6a4;
+  border: 1px solid #4e6953;
+  box-shadow: 0 2px 0 #070d08;
+  font: 10px/1.2 'Open Gorton', monospace;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cheats-btn:hover:not(:disabled) {
+  background: #243b2a;
+  color: #d6f897;
+}
+.cheats-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #070d08;
+}
+.cheats-btn:focus-visible,
+.cheats-control:focus-visible,
+.cheats-hdr-btn:focus-visible {
+  outline: 2px solid #d6f897;
+  outline-offset: -1px;
+}
+.cheats-btn-primary {
+  background: #2e4b2b;
+  color: #d6f897;
+  border-color: #7ea874;
+}
+.cheats-btn-primary:hover:not(:disabled) {
+  background: #3a5f36;
+}
+.cheats-btn-warn {
+  background: #4b2b20;
+  color: #f3c4b3;
+  border-color: #8c523c;
+}
+.cheats-btn-warn:hover:not(:disabled) {
+  background: #5c3528;
+  color: #ffe0d6;
+}
+
+/* --- Standing Steppers --- */
+.cheats-stepper-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.cheats-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: #142019;
+  border: 1px solid #354537;
+}
+.cheats-step-label {
+  flex: 1;
+  color: #9ad284;
+  font: 10px/1 'Open Gorton', monospace;
+  text-transform: uppercase;
+}
+.cheats-step-val {
+  min-width: 18px;
+  text-align: center;
+  color: #d6f897;
+  font: bold 12px/1 monospace;
+}
+.cheats-btn-step {
+  flex: none;
+  width: 22px;
+  padding: 3px 0;
+  font: bold 12px/1 monospace;
+}
+
+/* --- Fields & Warp Form --- */
+.cheats-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cheats-field label {
+  color: #9ad284;
+  font: 10px/1.2 'Open Gorton', monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.cheats-warp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cheats-inline-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.cheats-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 7px;
+  background: #070d08;
+  color: #d6f897;
+  border: 1px solid #4e6953;
+  font: 11px/1.3 monospace;
+}
+.cheats-code-input {
+  flex: 1;
+  text-transform: uppercase;
+}
+
+/* --- Footer Status --- */
+.cheats-footer {
+  flex: none;
+  padding: 4px 6px;
+  background: #101910;
+  border: 1px solid #261e1a;
+}
+.cheats-status-line {
+  margin: 0;
+  min-height: 1.25em;
+  color: #8cf03c;
+  font: 11px/1.25 monospace;
+  overflow-wrap: anywhere;
+}
+.cheats-status-line.is-error {
+  color: #e27868;
+}

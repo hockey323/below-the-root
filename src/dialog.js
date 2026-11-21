@@ -7,6 +7,7 @@ import { say, sayWrapped, print, clearPanel, PANEL_ROW } from './panel.js';
 import { buttonPress } from './input.js';
 import { startTune, TUNE } from './audio.js';
 import { completion, playTime } from './progress.js';
+import { cheatOn } from './cheats.js';
 
 const STANDING = { standing_kindar: 'standingKindar', standing_erdling: 'standingErdling' };
 const GIFT_KINDS = new Set(['gift_giver', 'blesser', 'key_revealer']);
@@ -24,7 +25,7 @@ function reply(state, name) {
 }
 
 function passes(state, def) {
-  return state.player[STANDING[def.gate.stat]] >= def.gate.level;
+  return cheatOn(state, 'bypassGates') || state.player[STANDING[def.gate.stat]] >= def.gate.level;
 }
 
 function chosen(state, def) {
@@ -127,7 +128,8 @@ export function* pense(state) {
   const c = state.creature;
   if (!c) return reply(state, 'pense_whom');
   if (p.spiritLimit < 5) return reply(state, 'pense_lacks_skill');
-  if (p.spiritEnergy === 0) return reply(state, 'pense_needs_energy');
+  const infSpirit = cheatOn(state, 'infiniteSpirit');
+  if (p.spiritEnergy === 0 && !infSpirit) return reply(state, 'pense_needs_energy');
   const def = c.def;
   const flags = flagsOf(state, def);
   const passed = passes(state, def);
@@ -135,8 +137,8 @@ export function* pense(state) {
   tell(state, 'emotion_label');
   if (!d.emotion) return tell(state, 'no_response_line1', false);
   print(state, PANEL_ROW, state.data.fixed.emotion_label.col + 9, state.data.messages[d.emotion]);
-  p.spiritEnergy -= 1;
-  if (p.spiritLimit < 10 || p.spiritEnergy === 0 || facingCreature(state) !== c) {
+  if (!infSpirit) p.spiritEnergy -= 1;
+  if (p.spiritLimit < 10 || (p.spiritEnergy === 0 && !infSpirit) || facingCreature(state) !== c) {
     emitLlm(state, { kind: 'pense', creatureId: def.state_id, passed, depth: 'emotion', animalReward: false });
     return;
   }
@@ -150,7 +152,7 @@ export function* pense(state) {
     return tell(state, 'no_response_message', false);
   }
   print(state, PANEL_ROW + 3, 1, state.data.messages[d.message]);
-  p.spiritEnergy -= 1;
+  if (!infSpirit) p.spiritEnergy -= 1;
   const animalReward = def.kind === 'pensable_animal' && !flags.gift;
   emitLlm(state, { kind: 'pense', creatureId: def.state_id, passed, depth: 'message', animalReward });
   if (animalReward) {
