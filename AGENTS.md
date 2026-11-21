@@ -24,8 +24,6 @@ This check follows the failure seen with commit `78c5277`: the commit was
 fast-forwarded, but `_build/play.html` remained stale because the build had run
 only in the temporary worktree, so `localhost:8000` still showed ASCII arrows.
 
-Do not push or open PRs.
-
 Tests assert behaviour, never layout geometry: no pixel positions, element widths, or viewport-dependent coordinates. A test that only breaks when CSS changes is deleted, not updated.
 
 Run `make test` before every commit; the pre-commit hook runs it (`make install-hooks`), and `--no-verify` is not allowed.
