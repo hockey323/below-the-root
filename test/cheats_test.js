@@ -164,7 +164,7 @@ test('pacifyHazards stops hostile contact, ambushes, and drowning while alwaysLi
     assert.equal(s.stop, null);
   }
 
-  // Water bounces back to lastGood (10,10) instead of drowning when stepping onto water at (11,10).
+  // Stepping onto a water tile lets the player walk on top of the water instead of drowning or falling out of the map.
   const water = data.tiles.find(t => t && t.role === 'water').code;
   place(s, 4, 10, 10, 1);
   s.screen[10 * 40 + 11] = water;
@@ -174,7 +174,43 @@ test('pacifyHazards stops hostile contact, ambushes, and drowning while alwaysLi
   step(s);
   step(s);
   assert.equal(s.stop, null);
-  assert.equal(s.player.col, 10);
+  assert.deepEqual([s.player.col, s.player.row], [11, 9]);
+
+  // Walking across bottom-row water in 4B keeps the player on the surface instead of dropping through row 19.
+  const room4B = data.roomByCode.get('4B').room;
+  place(s, room4B, 28, 17, -1);
+  s.input = reader(() => J.left);
+  for (let i = 0; i < 8; i++) step(s);
+  assert.equal(s.room.code, '4B');
+  assert.equal(s.stop, null);
+  assert.equal(s.player.row, 17);
+  assert.ok(s.player.col < 28 && s.player.col > 21);
+  for (let i = 0; i < 8; i++) step(s);
+  assert.equal(s.room.code, '4B');
+  assert.equal(s.stop, null);
+  assert.equal(s.player.row, 16); // stepped up onto the far platform at col 21
+
+  // Falling and gliding onto water in U4 lands cleanly on the surface without drowning or falling through to U5.
+  const roomU4 = data.roomByCode.get('U4').room;
+  place(s, roomU4, 37, 13, 1);
+  give(s, CLASS.SHUBA);
+  s.input = reader(() => J.right);
+  for (let i = 0; i < 6; i++) step(s);
+  assert.equal(s.room.code, 'U4');
+  assert.equal(s.stop, null);
+  assert.equal(s.player.row, 16);
+  assert.equal(s.player.fallen, 0);
+
+  // Gliding sideways into a vertical waterfall (O3) blocks entry and continues falling cleanly without hovering or climbing out.
+  const roomO3 = data.roomByCode.get('O3').room;
+  place(s, roomO3, 17, 14, 1);
+  s.player.fallen = 3;
+  s.input = reader(() => J.right);
+  for (let i = 0; i < 4; i++) step(s);
+  assert.equal(s.room.code, 'O3');
+  assert.equal(s.stop, null);
+  assert.equal(s.player.col, 17);
+  assert.ok(s.player.row > 14);
 
   // Underground rooms are lit with alwaysLit.
   const caveRoom = data.rooms.find(r => r.underground);

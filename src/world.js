@@ -65,7 +65,8 @@ export function tile(state, code) {
 
 export function isSolid(state, code) {
   const t = tile(state, code);
-  return !!t && (t.solid || (t.solid_when_crawling && state.player.crawling));
+  return !!t && (t.solid || (t.solid_when_crawling && state.player.crawling)
+    || (t.role === 'water' && cheatOn(state, 'pacifyHazards')));
 }
 
 export function isClimbable(state, code) {

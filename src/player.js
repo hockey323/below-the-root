@@ -2,7 +2,7 @@
 
 import { CLASS } from './data.js';
 import {
-  cell, isSolid, isClimbable, isSupport, role, doorNumber, ladderSnap, isLadderCentre, COLS, ROWS,
+  cell, tile, isSolid, isClimbable, isSupport, role, doorNumber, ladderSnap, isLadderCentre, COLS, ROWS,
 } from './world.js';
 import { sayWrapped } from './panel.js';
 import { spend } from './clock.js';
@@ -353,13 +353,7 @@ function afterMove(state, clearFall) {
   if (own === 'bramble' && p.fallen < 2 && !p.gliding) return knockBack(state, false);
   if (own === 'wall' || (!p.crawling && role(state, s.head) === 'wall')) return knockBack(state, true);
   if (own === 'water') {
-    if (cheatOn(state, 'pacifyHazards')) {
-      p.col = p.lastGood.col;
-      p.row = p.lastGood.row;
-      cancelMotion(p);
-      p.frame = idleFrame(p);
-      return;
-    }
+    if (cheatOn(state, 'pacifyHazards')) return rescueFromWater(state);
     state.stop = { reason: 'drown' };
     return;
   }
@@ -372,6 +366,33 @@ function afterMove(state, clearFall) {
     return;
   }
   p.lastGood = { col: p.col, row: p.row };
+}
+
+function rescueFromWater(state) {
+  const p = state.player;
+  cancelMotion(p);
+  if (role(state, cell(state, p.lastGood.col, p.lastGood.row)) !== 'water') {
+    p.col = p.lastGood.col;
+    p.row = p.lastGood.row;
+  } else {
+    for (let r = p.row - 1; r >= 0; r--) {
+      const code = cell(state, p.col, r);
+      const tRole = role(state, code);
+      if (tRole !== 'water' && tRole !== 'wall' && tRole !== 'bramble' && !tile(state, code)?.solid) {
+        p.row = r;
+        break;
+      }
+    }
+    p.row = Math.min(p.row, ROWS - 2);
+    p.lastGood = { col: p.col, row: p.row };
+  }
+  if (isSupport(state, cell(state, p.col, p.row + 1))) {
+    p.fallen = 0;
+    p.glideInhibited = false;
+  } else {
+    p.glideInhibited = true;
+  }
+  p.frame = idleFrame(p);
 }
 
 function knockBack(state, wall) {
