@@ -10,10 +10,13 @@
 
 import { PROVIDER_PRESETS, assertSafeBaseUrl, listModels } from './provider.js';
 import {
+  loadLlmSettings,
   loadLlmConfig,
   saveLlmConfig,
   clearLlmKey,
   maskApiKey,
+  keyForPreset,
+  keySourceForPreset,
   profileFromConfig,
   isProfileReady,
 } from './config.js';
@@ -91,9 +94,10 @@ export function setupLlmUi({
   storages = {},
   fetchFn = globalThis.fetch,
 }) {
-  let config = loadLlmConfig(storages);
+  let config = loadLlmSettings(storages);
   const visitSession = new VisitSession({ mode: config.contextMode });
 
+  let configHydrated = false;
   let activeView = 'chat';
   let activeNpc = null;
   let activeDef = null;
@@ -111,6 +115,8 @@ export function setupLlmUi({
   let requestSeq = 0;
   let busy = false;
   let enabledTouched = false;
+  let keyEditMode = false;
+  let savingSettings = false;
 
   // --- Build Panel DOM (zero innerHTML) ---
   panel.replaceChildren();
@@ -220,6 +226,8 @@ export function setupLlmUi({
       id: 'llm-preset',
       className: 'llm-field-control',
       onChange: () => {
+        keyEditMode = false;
+        apiKeyInput.value = '';
         syncPresetPlaceholders(true);
         autoEnableOnEdit();
       },
@@ -368,19 +376,35 @@ export function setupLlmUi({
     id: 'llm-api-key',
     type: 'password',
     className: 'llm-field-control',
-    autocomplete: 'off',
+    autocomplete: 'new-password',
     spellcheck: 'false',
     placeholder: 'Paste API key',
     onInput: () => {
       if (apiKeyInput.value.trim()) autoEnableOnEdit();
     },
   });
-  const keyStatusEl = el('p', { className: 'llm-hint' });
-  const rememberKeyInput = el('input', {
-    id: 'llm-remember-key',
-    type: 'checkbox',
-    onChange: () => {
-      if (rememberKeyInput.checked) autoEnableOnEdit();
+  const cancelKeyEditBtn = el('button', {
+    type: 'button',
+    className: 'llm-btn',
+    text: 'Cancel',
+    hidden: true,
+    onClick: () => {
+      keyEditMode = false;
+      apiKeyInput.value = '';
+      renderKeyStatus();
+    },
+  });
+  const keyInputRowEl = el('div', { className: 'llm-inline-row' }, apiKeyInput, cancelKeyEditBtn);
+  const keySavedSummaryEl = el('p', { className: 'llm-key-summary' });
+  const changeKeyBtn = el('button', {
+    type: 'button',
+    className: 'llm-btn',
+    text: 'Change key',
+    onClick: () => {
+      keyEditMode = true;
+      apiKeyInput.value = '';
+      renderKeyStatus();
+      apiKeyInput.focus({ preventScroll: true });
     },
   });
   const forgetKeyBtn = el('button', {
@@ -388,6 +412,20 @@ export function setupLlmUi({
     className: 'llm-btn',
     text: 'Forget key',
     onClick: () => handleForgetKey(),
+  });
+  const keySavedCardEl = el(
+    'div',
+    { className: 'llm-key-saved', hidden: true },
+    keySavedSummaryEl,
+    el('div', { className: 'llm-inline-row' }, changeKeyBtn, forgetKeyBtn),
+  );
+  const keyStatusEl = el('p', { className: 'llm-hint' });
+  const rememberKeyInput = el('input', {
+    id: 'llm-remember-key',
+    type: 'checkbox',
+    onChange: () => {
+      if (rememberKeyInput.checked) autoEnableOnEdit();
+    },
   });
   const contextSelect = el(
     'select',
@@ -452,19 +490,20 @@ export function setupLlmUi({
     el(
       'div',
       { className: 'llm-field' },
-      el('label', { for: 'llm-api-key', text: 'API Key (never written to game saves)' }),
-      el('div', { className: 'llm-inline-row' }, apiKeyInput, forgetKeyBtn),
+      el('label', { for: 'llm-api-key', text: 'API Key (encrypted, never in game saves)' }),
+      keySavedCardEl,
+      keyInputRowEl,
       keyStatusEl,
     ),
     el(
       'label',
       { className: 'llm-check-row', for: 'llm-remember-key' },
       rememberKeyInput,
-      el('span', { text: 'Remember key on this device (localStorage)' }),
+      el('span', { text: 'Keep encrypted key in browser (localStorage)' }),
     ),
     el('p', {
       className: 'llm-security-note',
-      text: 'Keys stay in this tab by default (sessionStorage). For OpenRouter, use a small spend-capped key (e.g. $2–$5). Remote endpoints require HTTPS.',
+      text: 'API keys are stored encrypted (AES-GCM) in localStorage using a non-extractable browser key and never written to game saves. For OpenRouter, still use a spend-capped key (e.g. $2–$5). Remote endpoints require HTTPS.',
     }),
     el(
       'div',
@@ -643,9 +682,16 @@ export function setupLlmUi({
     modelInput.focus({ preventScroll: true });
   }
 
+  function effectiveProfile(cfg = config) {
+    if (!configHydrated && cfg.hasStoredKey) {
+      return profileFromConfig({ ...cfg, apiKeys: { [cfg.preset]: 'pending' } });
+    }
+    return profileFromConfig(cfg);
+  }
+
   function updateToggleButton() {
     if (!toggleButton) return;
-    const profile = profileFromConfig(config);
+    const profile = effectiveProfile(config);
     const ready = isProfileReady(profile);
     const state = !config.enabled ? 'off' : ready ? 'on' : 'setup';
     toggleButton.dataset.llmState = state;
@@ -657,7 +703,7 @@ export function setupLlmUi({
   }
 
   function updateHeader() {
-    const profile = profileFromConfig(config);
+    const profile = effectiveProfile(config);
     if (activeView === 'settings') {
       titleEl.textContent = 'AI Settings';
       roomBadgeEl.hidden = true;
@@ -689,7 +735,7 @@ export function setupLlmUi({
 
   function renderEmptyChronicle() {
     if (feedEl.childElementCount > 0) return;
-    const profile = profileFromConfig(config);
+    const profile = effectiveProfile(config);
     const ready = isProfileReady(profile);
     const heading = !config.enabled
       ? 'Classic 1984 mode is active.'
@@ -761,17 +807,62 @@ export function setupLlmUi({
 
   function renderKeyStatus() {
     const preset = PROVIDER_PRESETS[presetSelect.value] ?? PROVIDER_PRESETS.custom;
-    if (config.apiKey) {
-      const where = config.keySource === 'local' ? 'Remembered on this device' : 'Saved in this tab';
-      keyStatusEl.textContent = `Key: ${where} (${maskApiKey(config.apiKey)})`;
+    const savedKey = keyForPreset(config, preset.id);
+    const source = keySourceForPreset(config, preset.id);
+    const hasPendingStored = !configHydrated && Array.isArray(config.storedPresets) && config.storedPresets.includes(preset.id);
+    const unreadable = Array.isArray(config.unreadablePresets) && config.unreadablePresets.includes(preset.id);
+
+    if (savedKey || hasPendingStored) {
+      const masked = savedKey ? maskApiKey(savedKey) : '••••';
+      const where = hasPendingStored
+        ? 'Unlocking encrypted key…'
+        : source === 'local'
+          ? `Saved & encrypted (${masked})`
+          : source === 'session'
+            ? `Saved for this tab (${masked})`
+            : `Saved in memory for this tab (${masked})`;
+      keySavedCardEl.hidden = keyEditMode;
+      keySavedCardEl.classList.toggle('is-encrypted', source === 'local' || hasPendingStored);
+      keySavedSummaryEl.textContent = where;
+      changeKeyBtn.textContent = 'Change key';
+      forgetKeyBtn.hidden = false;
       forgetKeyBtn.disabled = false;
-    } else if (preset.apiKey) {
-      keyStatusEl.textContent = `Key: Using ${preset.label} local default`;
-      forgetKeyBtn.disabled = true;
-    } else {
-      keyStatusEl.textContent = 'Key: Not set';
-      forgetKeyBtn.disabled = true;
+
+      keyInputRowEl.hidden = !keyEditMode;
+      cancelKeyEditBtn.hidden = !keyEditMode;
+      apiKeyInput.placeholder = 'Enter new API key';
+      keyStatusEl.hidden = !keyEditMode;
+      keyStatusEl.textContent = `Leave blank or cancel to keep saved key (${masked}).`;
+      return;
     }
+
+    if (preset.apiKey) {
+      keySavedCardEl.hidden = keyEditMode;
+      keySavedCardEl.classList.remove('is-encrypted');
+      keySavedSummaryEl.textContent = `Using ${preset.label} local default`;
+      changeKeyBtn.textContent = 'Set custom key';
+      forgetKeyBtn.hidden = true;
+      forgetKeyBtn.disabled = true;
+
+      keyInputRowEl.hidden = !keyEditMode;
+      cancelKeyEditBtn.hidden = !keyEditMode;
+      apiKeyInput.placeholder = 'Optional custom API key';
+      keyStatusEl.hidden = !keyEditMode;
+      keyStatusEl.textContent = `Leave blank or cancel to use ${preset.label} local default.`;
+      return;
+    }
+
+    keySavedCardEl.hidden = true;
+    keySavedCardEl.classList.remove('is-encrypted');
+    keyInputRowEl.hidden = false;
+    cancelKeyEditBtn.hidden = true;
+    forgetKeyBtn.hidden = true;
+    forgetKeyBtn.disabled = true;
+    apiKeyInput.placeholder = 'Paste API key';
+    keyStatusEl.hidden = false;
+    keyStatusEl.textContent = unreadable
+      ? 'Previous encrypted key could not be unlocked — please paste it again.'
+      : 'Key: Not set';
   }
 
   function autoEnableOnEdit() {
@@ -782,6 +873,7 @@ export function setupLlmUi({
 
   function populateSettingsForm() {
     enabledTouched = false;
+    keyEditMode = false;
     enabledInput.checked = config.enabled;
     presetSelect.value = config.preset;
     baseUrlInput.value = config.baseUrl;
@@ -802,6 +894,8 @@ export function setupLlmUi({
     if (activeView === 'settings') {
       populateSettingsForm();
     } else {
+      keyEditMode = false;
+      apiKeyInput.value = '';
       abortModels();
       clearLoadedModels();
       if (feedEl.childElementCount === 0) renderEmptyChronicle();
@@ -819,7 +913,7 @@ export function setupLlmUi({
     }
     setView(view);
     if (activeView === 'settings') {
-      const target = config.enabled && !config.apiKey && config.preset === 'openrouter'
+      const target = config.enabled && !keyInputRowEl.hidden && config.preset === 'openrouter'
         ? apiKeyInput
         : enabledInput;
       target.focus({ preventScroll: true });
@@ -838,6 +932,8 @@ export function setupLlmUi({
     abortActive();
     abortModels();
     clearLoadedModels();
+    keyEditMode = false;
+    apiKeyInput.value = '';
     setBusy(false);
     if (panel.hidden) return;
     panel.hidden = true;
@@ -869,13 +965,14 @@ export function setupLlmUi({
       preset,
       baseUrl,
       model,
-      apiKey: typedKey || config.apiKey,
+      apiKey: typedKey || keyForPreset(config, preset),
     });
   }
 
   async function handleLoadModels() {
     abortModels();
     clearLoadedModels();
+    await configReady;
     const profile = buildFormProfile();
     settingsStatusEl.classList.remove('is-error');
     try {
@@ -920,7 +1017,8 @@ export function setupLlmUi({
     }
   }
 
-  function handleSaveSettings() {
+  async function handleSaveSettings() {
+    if (savingSettings) return;
     const enabled = resolveSettingsEnabled({
       checked: enabledInput.checked,
       userTouchedEnabled: enabledTouched,
@@ -945,55 +1043,81 @@ export function setupLlmUi({
       }
     }
 
-    config = saveLlmConfig(
-      {
-        enabled,
-        preset,
-        baseUrl,
-        model,
-        rememberKey,
-        contextMode,
-        ...(typedKey ? { apiKey: typedKey } : {}),
-      },
-      storages,
-    );
-    visitSession.setMode(config.contextMode);
-    enabledTouched = false;
-    apiKeyInput.value = '';
-    renderKeyStatus();
-    updateToggleButton();
-    updateHeader();
+    savingSettings = true;
+    saveBtn.disabled = true;
+    try {
+      await configReady;
+      const prevMemoryKeys = config.storageUnavailable ? config.apiKeys : undefined;
+      config = await saveLlmConfig(
+        {
+          enabled,
+          preset,
+          baseUrl,
+          model,
+          rememberKey,
+          contextMode,
+          keyPreset: preset,
+          ...(typedKey ? { apiKey: typedKey } : {}),
+          ...(prevMemoryKeys ? { currentKeys: prevMemoryKeys } : {}),
+        },
+        storages,
+      );
+      visitSession.setMode(config.contextMode);
+      enabledTouched = false;
+      keyEditMode = false;
+      apiKeyInput.value = '';
+      renderKeyStatus();
+      updateToggleButton();
+      updateHeader();
 
-    const profile = profileFromConfig(config);
-    if (config.enabled && !isProfileReady(profile)) {
-      settingsStatusEl.classList.add('is-error');
-      settingsStatusEl.textContent = 'Saved, but you still need a model and API key before speaking.';
-      return;
-    }
-    settingsStatusEl.textContent = config.enabled
-      ? `Saved (${profile.label} · ${shortModelLabel(profile.model)}).`
-      : 'Saved — Classic 1984 mode active.';
-    if (feedEl.querySelector('.llm-empty')) {
-      feedEl.replaceChildren();
-      renderEmptyChronicle();
-    }
-    if (activeNpc) {
-      setView('chat');
-    } else {
-      close();
+      const profile = profileFromConfig(config);
+      if (config.enabled && !isProfileReady(profile)) {
+        settingsStatusEl.classList.add('is-error');
+        settingsStatusEl.textContent = 'Saved, but you still need a model and API key before speaking.';
+        return;
+      }
+      if (config.storageUnavailable && keyForPreset(config, preset)) {
+        settingsStatusEl.classList.add('is-error');
+        settingsStatusEl.textContent = 'Saved for this tab only — encrypted browser storage is unavailable here.';
+        return;
+      }
+      settingsStatusEl.textContent = config.enabled
+        ? `Saved (${profile.label} · ${shortModelLabel(profile.model)}).`
+        : 'Saved — Classic 1984 mode active.';
+      if (feedEl.querySelector('.llm-empty')) {
+        feedEl.replaceChildren();
+        renderEmptyChronicle();
+      }
+      if (activeNpc) {
+        setView('chat');
+      } else {
+        close();
+      }
+    } finally {
+      savingSettings = false;
+      saveBtn.disabled = false;
     }
   }
 
-  function handleForgetKey() {
-    config = clearLlmKey(storages);
-    config = saveLlmConfig({ rememberKey: false }, storages);
-    apiKeyInput.value = '';
-    rememberKeyInput.checked = false;
-    renderKeyStatus();
-    updateToggleButton();
-    updateHeader();
-    settingsStatusEl.classList.remove('is-error');
-    settingsStatusEl.textContent = 'Stored API key removed from browser storage.';
+  async function handleForgetKey() {
+    if (savingSettings) return;
+    savingSettings = true;
+    forgetKeyBtn.disabled = true;
+    try {
+      await configReady;
+      const preset = presetSelect.value;
+      const presetLabel = PROVIDER_PRESETS[preset]?.label ?? preset;
+      config = await clearLlmKey(storages, { preset });
+      keyEditMode = false;
+      apiKeyInput.value = '';
+      renderKeyStatus();
+      updateToggleButton();
+      updateHeader();
+      settingsStatusEl.classList.remove('is-error');
+      settingsStatusEl.textContent = `Stored API key for ${presetLabel} removed.`;
+    } finally {
+      savingSettings = false;
+    }
   }
 
   function syncSessionTo(state, npcId) {
@@ -1013,6 +1137,8 @@ export function setupLlmUi({
     if (!activeNpc || !activeDef) return;
     abortActive();
     const seq = ++requestSeq;
+    await configReady;
+    if (seq !== requestSeq || !activeNpc || !activeDef) return;
     const state = getState();
     const profile = profileFromConfig(config);
     const speakerTitle = displayTitleFor(activeNpc);
@@ -1162,6 +1288,7 @@ export function setupLlmUi({
     const depth = payload.depth === 'message' ? 'message' : 'emotion';
     const isAnimal = npcNode.role === 'pensable_animal';
     const canon = getCanonDialog(npcNode, activeGatePassed);
+    await configReady;
     const profile = profileFromConfig(config);
 
     open('chat', { focusTarget: 'canvas' });
@@ -1257,7 +1384,7 @@ export function setupLlmUi({
     toggleButton.onclick = (e) => {
       e.currentTarget.blur();
       if (!panel.hidden) return close();
-      const profile = profileFromConfig(config);
+      const profile = effectiveProfile(config);
       const startView = !config.enabled || !isProfileReady(profile) ? 'settings' : 'chat';
       open(startView);
     };
@@ -1326,6 +1453,27 @@ export function setupLlmUi({
   updateHeader();
   renderEmptyChronicle();
 
+  const configReady = (async () => {
+    try {
+      config = await loadLlmConfig(storages);
+    } finally {
+      configHydrated = true;
+    }
+    visitSession.setMode(config.contextMode);
+    updateToggleButton();
+    updateHeader();
+    if (activeView === 'settings') {
+      if (!keyEditMode && !apiKeyInput.value.trim()) {
+        rememberKeyInput.checked = config.rememberKey;
+        renderKeyStatus();
+      }
+    } else if (feedEl.querySelector('.llm-empty')) {
+      feedEl.replaceChildren();
+      renderEmptyChronicle();
+    }
+    return config;
+  })();
+
   return {
     get isOpen() {
       return !panel.hidden;
@@ -1338,6 +1486,7 @@ export function setupLlmUi({
     get config() {
       return config;
     },
+    ready: configReady,
     open,
     close,
     handleEvents(state) {

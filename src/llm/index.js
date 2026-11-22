@@ -10,14 +10,28 @@ export {
 export {
   SETTINGS_STORAGE_KEY,
   API_KEY_STORAGE_KEY,
+  LEGACY_API_KEY_STORAGE_KEY,
   DEFAULT_LLM_CONFIG,
   maskApiKey,
+  keyForPreset,
+  keySourceForPreset,
+  loadLlmSettings,
   loadLlmConfig,
   saveLlmConfig,
   clearLlmKey,
   profileFromConfig,
   isProfileReady,
 } from './config.js';
+export {
+  KEYSTORE_DB_NAME,
+  AES_GCM_ALG,
+  createIndexedDbKeyStore,
+  createMemoryKeyStore,
+  isEncryptedStorageSupported,
+  isEncryptedEnvelope,
+  encryptSecret,
+  decryptSecret,
+} from './keystore.js';
 export { NAMED_ROOMS, buildNpcNode, displayTitleFor, buildTurnContext } from './npc-data.js';
 export {
   canSpeak,

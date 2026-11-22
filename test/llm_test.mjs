@@ -11,12 +11,18 @@ import {
   listModels,
   SETTINGS_STORAGE_KEY,
   API_KEY_STORAGE_KEY,
+  LEGACY_API_KEY_STORAGE_KEY,
   maskApiKey,
+  keyForPreset,
+  loadLlmSettings,
   loadLlmConfig,
   saveLlmConfig,
   clearLlmKey,
   profileFromConfig,
   isProfileReady,
+  createMemoryKeyStore,
+  encryptSecret,
+  decryptSecret,
   buildNpcNode,
   displayTitleFor,
   buildTurnContext,
@@ -410,51 +416,171 @@ test('assertSafeBaseUrl enforces HTTPS on remote endpoints and allows loopback H
   assert.equal(fetched, false);
 });
 
-test('config isolates API keys in sessionStorage by default and cleans prior slots on migration/forget', () => {
+test('keystore encrypts secrets with a non-extractable AES-GCM key, fresh IVs, and provider-bound AAD', async () => {
+  const keyStore = createMemoryKeyStore();
+  const secret = 'sk-or-v1-secret-token-7a9f';
+
+  const env1 = await encryptSecret(secret, { aad: 'openrouter', keyStore });
+  const env2 = await encryptSecret(secret, { aad: 'openrouter', keyStore });
+
+  assert.equal(env1.alg, 'AES-GCM');
+  assert.notEqual(env1.iv, env2.iv, 'each encryption must generate a fresh IV');
+  assert.notEqual(env1.ct, env2.ct, 'ciphertexts must differ under random IVs');
+  assert.doesNotMatch(JSON.stringify(env1), /secret-token|7a9f|sk-or/);
+
+  // Stored master key must be non-extractable so raw key bytes cannot be exported via JS.
+  const masterKey = await keyStore.get();
+  assert.ok(masterKey);
+  assert.equal(masterKey.extractable, false);
+  await assert.rejects(() => globalThis.crypto.subtle.exportKey('raw', masterKey));
+
+  // Matching AAD decrypts cleanly; wrong AAD or tampered ciphertext fails GCM authentication.
+  assert.equal(await decryptSecret(env1, { aad: 'openrouter', keyStore }), secret);
+  assert.equal(await decryptSecret(env2, { aad: 'openrouter', keyStore }), secret);
+  await assert.rejects(() => decryptSecret(env1, { aad: 'custom', keyStore }));
+  const tampered = { ...env1, ct: `${env1.ct.slice(0, -2)}AA` };
+  await assert.rejects(() => decryptSecret(tampered, { aad: 'openrouter', keyStore }));
+});
+
+test('config encrypts API keys per provider in localStorage, preserves keys on model change, and migrates legacy plaintext', async () => {
   const local = memoryStorage();
   const session = memoryStorage();
+  const keyStore = createMemoryKeyStore();
+  const storages = { local, session, keyStore };
 
-  const initial = loadLlmConfig({ local, session });
+  const initial = await loadLlmConfig(storages);
   assert.equal(initial.enabled, false);
   assert.equal(initial.preset, 'openrouter');
-  assert.equal(initial.rememberKey, false);
+  assert.equal(initial.rememberKey, true);
   assert.equal(initial.apiKey, '');
   assert.equal(initial.keySource, 'none');
 
-  // Default: key goes only to sessionStorage, never localStorage.
-  const tabSaved = saveLlmConfig({
+  // Default: key is stored encrypted in localStorage, never plaintext anywhere.
+  const saved = await saveLlmConfig({
     enabled: true,
     preset: 'openrouter',
     model: 'mistralai/mistral-nemo',
     apiKey: 'sk-or-test-key-7a9f',
-    rememberKey: false,
-  }, { local, session });
-  assert.equal(tabSaved.keySource, 'session');
-  assert.equal(session.getItem(API_KEY_STORAGE_KEY), 'sk-or-test-key-7a9f');
-  assert.equal(local.getItem(API_KEY_STORAGE_KEY), null);
-  assert.doesNotMatch(local.getItem(SETTINGS_STORAGE_KEY), /sk-or-test-key/);
-  assert.equal(maskApiKey(tabSaved.apiKey), '••••7a9f');
+  }, storages);
+  assert.equal(saved.keySource, 'local');
+  assert.equal(saved.keyEncrypted, true);
+  assert.equal(saved.apiKey, 'sk-or-test-key-7a9f');
+  assert.equal(session.getItem(API_KEY_STORAGE_KEY), null);
+  assert.ok(local.getItem(API_KEY_STORAGE_KEY));
+  assert.doesNotMatch(local.getItem(API_KEY_STORAGE_KEY), /sk-or-test-key|7a9f/);
+  assert.doesNotMatch(local.getItem(SETTINGS_STORAGE_KEY), /sk-or-test-key|7a9f/);
+  assert.equal(maskApiKey(saved.apiKey), '••••7a9f');
   assert.equal(maskApiKey('abc'), '••••');
   assert.equal(maskApiKey(''), '');
 
-  // Opting into rememberKey migrates to localStorage and removes sessionStorage copy.
-  const persisted = saveLlmConfig({ rememberKey: true }, { local, session });
-  assert.equal(persisted.keySource, 'local');
-  assert.equal(local.getItem(API_KEY_STORAGE_KEY), 'sk-or-test-key-7a9f');
-  assert.equal(session.getItem(API_KEY_STORAGE_KEY), null);
+  // Synchronous settings check detects stored encrypted key before async decryption finishes.
+  const syncPreview = loadLlmSettings({ local, session });
+  assert.equal(syncPreview.hasStoredKey, true);
+  assert.deepEqual(syncPreview.storedPresets, ['openrouter']);
 
-  // Opting back out migrates to sessionStorage and actively wipes localStorage.
-  const backToTab = saveLlmConfig({ rememberKey: false }, { local, session });
-  assert.equal(backToTab.keySource, 'session');
-  assert.equal(session.getItem(API_KEY_STORAGE_KEY), 'sk-or-test-key-7a9f');
+  // Changing ONLY the model keeps the existing encrypted API key untouched.
+  const modelChanged = await saveLlmConfig({
+    model: 'google/gemini-3.1-pro-preview',
+  }, storages);
+  assert.equal(modelChanged.model, 'google/gemini-3.1-pro-preview');
+  assert.equal(modelChanged.apiKey, 'sk-or-test-key-7a9f');
+  assert.equal(modelChanged.keySource, 'local');
+
+  // Reloading in a fresh tab (empty sessionStorage) decrypts the saved key automatically.
+  const reloaded = await loadLlmConfig({ local, session: memoryStorage(), keyStore });
+  assert.equal(reloaded.model, 'google/gemini-3.1-pro-preview');
+  assert.equal(reloaded.apiKey, 'sk-or-test-key-7a9f');
+  assert.equal(reloaded.keyEncrypted, true);
+
+  // Switching to Ollama does NOT leak OpenRouter's key, and switching back preserves OpenRouter's key.
+  const onOllama = await saveLlmConfig({ preset: 'ollama', model: 'gemma4:e4b' }, storages);
+  assert.equal(onOllama.apiKey, '');
+  assert.equal(profileFromConfig(onOllama).apiKey, 'ollama');
+  assert.equal(keyForPreset(onOllama, 'openrouter'), 'sk-or-test-key-7a9f');
+
+  // Adding a Custom provider key keeps both providers isolated; forgetting Custom preserves OpenRouter.
+  const onCustom = await saveLlmConfig({
+    preset: 'custom',
+    baseUrl: 'https://api.example.com/v1',
+    model: 'my-model',
+    apiKey: 'sk-custom-4321',
+  }, storages);
+  assert.equal(onCustom.apiKey, 'sk-custom-4321');
+  assert.equal(keyForPreset(onCustom, 'openrouter'), 'sk-or-test-key-7a9f');
+
+  const afterClearCustom = await clearLlmKey(storages, { preset: 'custom' });
+  assert.equal(keyForPreset(afterClearCustom, 'custom'), '');
+  assert.equal(keyForPreset(afterClearCustom, 'openrouter'), 'sk-or-test-key-7a9f');
+
+  // Replacing OpenRouter's key updates only OpenRouter without changing the chosen model.
+  const rotated = await saveLlmConfig({
+    preset: 'openrouter',
+    model: 'google/gemini-3.1-pro-preview',
+    apiKey: 'sk-or-rotated-9999',
+  }, storages);
+  assert.equal(rotated.apiKey, 'sk-or-rotated-9999');
+  assert.equal(rotated.model, 'google/gemini-3.1-pro-preview');
+
+  // Opting into tab-only moves ciphertext to sessionStorage and actively wipes localStorage.
+  const tabOnly = await saveLlmConfig({ rememberKey: false }, storages);
+  assert.equal(tabOnly.keySource, 'session');
   assert.equal(local.getItem(API_KEY_STORAGE_KEY), null);
+  assert.ok(session.getItem(API_KEY_STORAGE_KEY));
+  assert.doesNotMatch(session.getItem(API_KEY_STORAGE_KEY), /sk-or-rotated|9999/);
 
-  // Forget key wipes both storages cleanly.
-  const forgotten = clearLlmKey({ local, session });
+  // Opting back into localStorage migrates ciphertext back and wipes sessionStorage.
+  const backToLocal = await saveLlmConfig({ rememberKey: true }, storages);
+  assert.equal(backToLocal.keySource, 'local');
+  assert.equal(session.getItem(API_KEY_STORAGE_KEY), null);
+  assert.ok(local.getItem(API_KEY_STORAGE_KEY));
+
+  // If the browser keystore is wiped, loadLlmConfig degrades cleanly without crashing.
+  await keyStore.delete();
+  const afterKeyWipe = await loadLlmConfig(storages);
+  assert.equal(afterKeyWipe.apiKey, '');
+  assert.deepEqual(afterKeyWipe.unreadablePresets, ['openrouter']);
+
+  // Forget key wipes all slots cleanly.
+  const forgotten = await clearLlmKey(storages);
   assert.equal(forgotten.apiKey, '');
   assert.equal(forgotten.keySource, 'none');
   assert.equal(session.getItem(API_KEY_STORAGE_KEY), null);
   assert.equal(local.getItem(API_KEY_STORAGE_KEY), null);
+
+  // Legacy plaintext `btr.llm.key.v1` is automatically migrated to encrypted `btr.llm.keys.v2` and deleted.
+  const legacyLocal = memoryStorage();
+  const legacySession = memoryStorage();
+  const legacyKeyStore = createMemoryKeyStore();
+  legacyLocal.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+    enabled: true,
+    preset: 'openrouter',
+    model: 'google/gemini-3.1-pro-preview',
+    rememberKey: true,
+  }));
+  legacyLocal.setItem(LEGACY_API_KEY_STORAGE_KEY, 'sk-or-legacy-plain-1234');
+  const migrated = await loadLlmConfig({ local: legacyLocal, session: legacySession, keyStore: legacyKeyStore });
+  assert.equal(migrated.apiKey, 'sk-or-legacy-plain-1234');
+  assert.equal(migrated.keySource, 'local');
+  assert.equal(migrated.keyEncrypted, true);
+  assert.equal(legacyLocal.getItem(LEGACY_API_KEY_STORAGE_KEY), null);
+  assert.ok(legacyLocal.getItem(API_KEY_STORAGE_KEY));
+  assert.doesNotMatch(legacyLocal.getItem(API_KEY_STORAGE_KEY), /legacy-plain|1234/);
+
+  // When Web Crypto is unavailable, plaintext is NEVER written to localStorage or sessionStorage.
+  const noCryptoLocal = memoryStorage();
+  const noCryptoSession = memoryStorage();
+  const memOnly = await saveLlmConfig({
+    enabled: true,
+    preset: 'openrouter',
+    model: 'm',
+    apiKey: 'sk-or-never-plain',
+  }, { local: noCryptoLocal, session: noCryptoSession, cryptoObj: null });
+  assert.equal(memOnly.apiKey, 'sk-or-never-plain');
+  assert.equal(memOnly.keySource, 'memory');
+  assert.equal(memOnly.storageUnavailable, true);
+  assert.equal(noCryptoLocal.getItem(API_KEY_STORAGE_KEY), null);
+  assert.equal(noCryptoSession.getItem(API_KEY_STORAGE_KEY), null);
+  assert.doesNotMatch(noCryptoLocal.getItem(SETTINGS_STORAGE_KEY), /never-plain/);
 
   assert.equal(isProfileReady(profileFromConfig({ preset: 'openrouter', model: 'm', apiKey: '' })), false);
   assert.equal(isProfileReady(profileFromConfig({ preset: 'openrouter', model: 'm', apiKey: 'k' })), true);
@@ -602,6 +728,7 @@ test('build-site moduleGraph resolves nested src/llm/*.js modules cleanly', () =
     'main.js',
     'llm/ui.js',
     'llm/provider.js',
+    'llm/keystore.js',
     'llm/config.js',
     'llm/npc-data.js',
     'llm/prompt.js',
