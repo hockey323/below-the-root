@@ -665,11 +665,13 @@ export function setupLlmUi({
         ? `${profile.label} · ${shortModelLabel(profile.model)}`
         : 'Classic 1984 (Off)';
       resetBtn.hidden = true;
-      settingsBtn.textContent = 'Chronicle';
+      settingsBtn.textContent = 'Chat';
+      settingsBtn.title = 'Return to NPC chat';
       return;
     }
 
     settingsBtn.textContent = 'Settings';
+    settingsBtn.title = 'Configure AI provider and API key';
     if (activeNpc) {
       titleEl.textContent = displayTitleFor(activeNpc);
       roomBadgeEl.textContent = activeNpc.location.code;
