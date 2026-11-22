@@ -1,4 +1,4 @@
-import { speakWithNpc, penseAtNpc } from './dialogue.js';
+import { speakWithNpc, penseAtNpc, victoryMonologue } from './dialogue.js';
 
 const GREET_TURN_LABEL = '[Quester approaches and greets you.]';
 const VALID_MODES = new Set(['visit', 'quest']);
@@ -168,6 +168,32 @@ export class VisitSession {
     const extraDirectives = this.getExtraDirectives(context.extraDirectives);
     return penseAtNpc(npcNode, {
       ...rest,
+      history: this.getHistory(),
+      context: {
+        ...context,
+        ...(extraDirectives ? { extraDirectives } : {}),
+      },
+    });
+  }
+
+  /**
+   * Run Raamo's closing rescue monologue conditioned on any prior conversation in his chamber.
+   * @param {object} npcNode
+   * @param {object} [options]
+   */
+  async victory(npcNode, options = {}) {
+    const {
+      questNumber = this.questNumber ?? 1,
+      visit = this.visit ?? 1,
+      victory = {},
+      context = {},
+      ...rest
+    } = options;
+    this.sync({ questNumber, visit, npcId: npcNode?.id ?? null });
+    const extraDirectives = this.getExtraDirectives(context.extraDirectives);
+    return victoryMonologue(npcNode, {
+      ...rest,
+      victory,
       history: this.getHistory(),
       context: {
         ...context,

@@ -40,9 +40,11 @@ export {
   getCanonDialog,
   buildSpeakMessages,
   buildPenseMessages,
+  buildVictoryMessages,
+  CANON_VICTORY_MONOLOGUE,
   parsePenseOutput,
 } from './prompt.js';
-export { sanitizeSpokenReply, speakWithNpc, penseAtNpc } from './dialogue.js';
+export { sanitizeSpokenReply, speakWithNpc, penseAtNpc, victoryMonologue } from './dialogue.js';
 export { VisitSession } from './session.js';
 export {
   formatContextLength,

@@ -5,6 +5,8 @@ import {
   getCanonDialog,
   buildSpeakMessages,
   buildPenseMessages,
+  buildVictoryMessages,
+  CANON_VICTORY_MONOLOGUE,
   parsePenseOutput,
 } from './prompt.js';
 
@@ -272,6 +274,100 @@ export async function penseAtNpc(npcNode, options = {}) {
       usedFallback: true,
       skippedLlm: false,
       branch: canon.branch,
+      messages,
+      model: profile?.model ?? null,
+      usage: null,
+      reasoning: '',
+      finishReason: null,
+      latencyMs: Date.now() - started,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Generate Raamo's closing rescue monologue of gratitude when `OFFER` completes the quest.
+ * Falls back cleanly to `CANON_VICTORY_MONOLOGUE` on errors or empty output.
+ * @param {object} npcNode
+ * @param {object} [options]
+ */
+export async function victoryMonologue(npcNode, options = {}) {
+  const {
+    victory = {},
+    history = [],
+    context = {},
+    profile,
+    temperature = 0.75,
+    maxTokens = 2048,
+    presencePenalty = 0.3,
+    frequencyPenalty = 0.35,
+    stream = false,
+    onDelta,
+    timeoutMs = 45000,
+    signal,
+    fetchFn,
+  } = options;
+
+  const fallback = CANON_VICTORY_MONOLOGUE;
+  const messages = buildVictoryMessages(npcNode, victory, { ...context, history });
+  const started = Date.now();
+  const speakerName = npcNode?.name ?? 'Raamo';
+
+  try {
+    const res = await chatWithLengthRetry(
+      profile,
+      {
+        messages,
+        temperature,
+        maxTokens,
+        presencePenalty,
+        frequencyPenalty,
+        stream,
+        onDelta,
+        timeoutMs,
+        signal,
+        fetchFn,
+      },
+      (r) => !sanitizeSpokenReply(r.text, { speakerName }),
+    );
+    const text = sanitizeSpokenReply(res.text, { speakerName });
+    if (!text) {
+      const error = res.finishReason === 'length'
+        ? 'LLM exhausted max_tokens while thinking (empty rescue monologue)'
+        : 'LLM returned an empty rescue monologue';
+      return {
+        ok: false,
+        text: fallback,
+        fallback,
+        usedFallback: true,
+        messages,
+        model: res.model,
+        usage: res.usage,
+        reasoning: res.reasoning,
+        finishReason: res.finishReason ?? null,
+        latencyMs: Date.now() - started,
+        error,
+      };
+    }
+    return {
+      ok: true,
+      text,
+      fallback,
+      usedFallback: false,
+      messages,
+      model: res.model,
+      usage: res.usage,
+      reasoning: res.reasoning,
+      finishReason: res.finishReason ?? null,
+      latencyMs: Date.now() - started,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      text: fallback,
+      fallback,
+      usedFallback: true,
       messages,
       model: profile?.model ?? null,
       usage: null,

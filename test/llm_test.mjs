@@ -31,9 +31,12 @@ import {
   selectGateBranch,
   buildSpeakMessages,
   buildPenseMessages,
+  buildVictoryMessages,
+  CANON_VICTORY_MONOLOGUE,
   parsePenseOutput,
   speakWithNpc,
   penseAtNpc,
+  victoryMonologue,
   VisitSession,
   formatContextLength,
   formatPricing,
@@ -48,7 +51,7 @@ import { executeCommand, restTick } from '../src/verbs.js';
 import { Session } from '../src/record.js';
 import { IDLE } from '../src/input.js';
 import { moduleGraph } from '../tools/build-site.mjs';
-import { talkFixture, timeFixture, questState, menuReads, give, J } from './helpers.js';
+import { talkFixture, timeFixture, questState, menuReads, page, give, J } from './helpers.js';
 
 const NPCS = readFileSync(new URL('../docs/spec/data/npcs.jsonl', import.meta.url), 'utf8')
   .trim()
@@ -1079,4 +1082,138 @@ test('resolveSettingsEnabled keeps AI on when saving unless the user explicitly 
   assert.equal(resolveSettingsEnabled({ checked: true, userTouchedEnabled: true }), true);
   // Explicitly unchecking "Enable AI Personas" disables AI (Classic 1984 mode).
   assert.equal(resolveSettingsEnabled({ checked: false, userTouchedEnabled: true }), false);
+});
+
+test('OFFER of a shuba or vine rope to Raamo emits a single victory LLM event with stats in live play only', async () => {
+  const { press, run, faceCreature, data, pomma } = await talkFixture();
+  const geRoom = data.roomByCode.get('GE').room;
+
+  // Live OFFER of a shuba to Raamo emits one victory event carrying exact rescue & stat metadata.
+  const liveShuba = questState(data, pomma);
+  faceCreature(liveShuba, geRoom);
+  liveShuba.clock.day = 4;
+  give(liveShuba, CLASS.SHUBA);
+  liveShuba.events.length = 0;
+  run(liveShuba, [...menuReads('OFFER'), ...page(0), ...press(), ...press()]);
+  const shubaVictory = liveShuba.events.filter((e) => e.llm?.kind === 'victory').map((e) => e.llm);
+  assert.equal(shubaVictory.length, 1);
+  assert.equal(shubaVictory[0].creatureId, 73);
+  assert.equal(shubaVictory[0].offeredItem, 'A SHUBA');
+  assert.equal(shubaVictory[0].day, 4);
+  assert.equal(shubaVictory[0].rank, 'MASTER QUESTER');
+  assert.equal(typeof shubaVictory[0].playTime, 'string');
+  assert.equal(typeof shubaVictory[0].completion, 'number');
+  assert.ok(shubaVictory[0].completion >= 20);
+  assert.equal(shubaVictory[0].spiritLimit, liveShuba.player.spiritLimit);
+
+  // Live OFFER of a vine rope also emits victory with accurate offeredItem & rank.
+  const liveRope = questState(data, pomma);
+  faceCreature(liveRope, geRoom);
+  liveRope.clock.day = 30;
+  give(liveRope, CLASS.ROPE);
+  liveRope.events.length = 0;
+  run(liveRope, [...menuReads('OFFER'), ...page(0), ...press(), ...press()]);
+  const ropeVictory = liveRope.events.filter((e) => e.llm?.kind === 'victory').map((e) => e.llm);
+  assert.equal(ropeVictory.length, 1);
+  assert.equal(ropeVictory[0].offeredItem, 'A VINE ROPE');
+  assert.equal(ropeVictory[0].rank, 'GIFTED QUESTER');
+
+  // Demo mode emits zero victory LLM events.
+  const demoState = questState(data, pomma);
+  faceCreature(demoState, geRoom);
+  demoState.demo = { name: 'quest' };
+  give(demoState, CLASS.SHUBA);
+  demoState.events.length = 0;
+  run(demoState, [...menuReads('OFFER'), ...page(0), ...press(), ...press()]);
+  assert.equal(demoState.events.filter((e) => 'llm' in e).length, 0);
+});
+
+test('victoryMonologue and VisitSession.victory generate Raamo gratitude grounded in offered item and prior chat', async () => {
+  const personas = JSON.parse(
+    readFileSync(new URL('../docs/spec/data/npc-personas.json', import.meta.url), 'utf8'),
+  );
+  const raamoBase = NPCS.find((n) => n.id === 73);
+  assert.ok(raamoBase);
+  const raamo = { ...raamoBase, persona: personas['73'] };
+
+  const messages = buildVictoryMessages(
+    raamo,
+    { offeredItem: 'A SHUBA', day: 1, rank: 'MASTER QUESTER', playTime: '00:12:00', completion: 40 },
+    {
+      player: { name: 'Herd', people: 'Erdling', description: 'strong and earnest' },
+      history: [
+        { role: 'user', content: 'I shall give you my one and only shuba, Raamo.' },
+        { role: 'assistant', content: 'Your kindness humbles my spirit, friend.' },
+      ],
+    },
+  );
+  assert.equal(messages[0].role, 'system');
+  assert.match(messages[0].content, /a shuba/i);
+  assert.match(messages[0].content, /Herd \(Erdling/);
+  assert.match(messages[0].content, /Do NOT mention game statistics/i);
+  assert.equal(messages[1].content, 'I shall give you my one and only shuba, Raamo.');
+  assert.match(messages.at(-1).content, /hands you a shuba/i);
+
+  // Streaming via VisitSession.victory carries prior chamber conversation forward and sanitizes output.
+  const session = new VisitSession({ mode: 'visit' });
+  const profile = createProfile({ preset: 'vllm' });
+  const capturedBodies = [];
+  const sseFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    capturedBodies.push(body);
+    const chunks = body.messages.some((m) => /hands you a vine rope/i.test(m.content))
+      ? ['data: {"choices":[{"delta":{"content":"\\"Raamo: "}}]}\n\n',
+         'data: {"choices":[{"delta":{"content":"You have saved my life with this vine rope, Herd. "}}]}\n\n',
+         'data: {"choices":[{"delta":{"content":"Green-Sky shall remember your courage.\\""},"finish_reason":"stop"}]}\n\n',
+         'data: [DONE]\n\n']
+      : ['data: {"choices":[{"delta":{"content":"Please help me climb out with a rope or shuba."},"finish_reason":"stop"}]}\n\n',
+         'data: [DONE]\n\n'];
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const c of chunks) controller.enqueue(enc.encode(c));
+        controller.close();
+      },
+    });
+    return { ok: true, status: 200, body: stream };
+  };
+
+  await session.speak(raamo, {
+    questNumber: 1,
+    visit: 5,
+    prompt: 'Hold on, I brought a vine rope for you!',
+    profile,
+    stream: true,
+    fetchFn: sseFetch,
+  });
+
+  const deltas = [];
+  const res = await session.victory(raamo, {
+    questNumber: 1,
+    visit: 5,
+    victory: { offeredItem: 'A VINE ROPE', day: 7, rank: 'MASTER QUESTER', playTime: '00:30:00', completion: 75 },
+    context: { player: { name: 'Herd', people: 'Erdling' } },
+    profile,
+    stream: true,
+    onDelta: (d) => deltas.push(d),
+    fetchFn: sseFetch,
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.usedFallback, false);
+  assert.equal(res.text, 'You have saved my life with this vine rope, Herd. Green-Sky shall remember your courage.');
+  assert.ok(deltas.length >= 2);
+  assert.ok(
+    capturedBodies[1].messages.some((m) => m.role === 'user' && m.content.includes('brought a vine rope')),
+    'victory monologue should preserve prior Raamo chat context',
+  );
+
+  // Error falls back cleanly to canonical 1984 victory monologue.
+  const fallbackRes = await victoryMonologue(raamo, {
+    victory: { offeredItem: 'A SHUBA' },
+    profile,
+    fetchFn: async () => { throw new Error('network down'); },
+  });
+  assert.equal(fallbackRes.ok, false);
+  assert.equal(fallbackRes.usedFallback, true);
+  assert.equal(fallbackRes.text, CANON_VICTORY_MONOLOGUE);
 });

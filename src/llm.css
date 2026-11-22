@@ -173,6 +173,11 @@ html:not(.llm-docked) #llm-panel {
   font: 10px/1 'Green-Sky', monospace;
   text-transform: uppercase;
 }
+.llm-room-badge.is-victory {
+  background: #23381b;
+  color: #f6b824;
+  border-color: #96722a;
+}
 .llm-meta {
   margin: 3px 0 0;
   color: #ccbfa5;
@@ -273,6 +278,49 @@ html:not(.llm-docked) #llm-panel {
   background: #101d14;
   border-color: #3f5d45;
   margin-right: 8px;
+}
+.llm-entry.llm-victory-speech {
+  background: #132417;
+  border-color: #7ea874;
+  border-left: 3px solid #8cf03c;
+  margin-right: 0;
+}
+.llm-entry.llm-victory-stats {
+  background: #141c11;
+  border-color: #96722a;
+  border-left: 3px solid #f6b824;
+}
+.llm-entry.llm-victory-stats .llm-speaker {
+  color: #f6b824;
+}
+.llm-stats-rank {
+  margin: 2px 0 8px;
+  color: #8cf03c;
+  font: 12px/1.3 'Green-Sky', monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.llm-stats-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: baseline;
+}
+.llm-stat-label {
+  margin: 0;
+  color: #8bb57e;
+  font: 10px/1.3 'Open Gorton', monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.llm-stat-value {
+  margin: 0;
+  color: #d6f897;
+  font: 12px/1.3 monospace;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 .llm-entry.llm-pense {
   background: #181f12;

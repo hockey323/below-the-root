@@ -21,7 +21,7 @@ import {
   isProfileReady,
 } from './config.js';
 import { buildNpcNode, displayTitleFor, buildTurnContext } from './npc-data.js';
-import { canSpeak, getCanonDialog } from './prompt.js';
+import { canSpeak, getCanonDialog, CANON_VICTORY_MONOLOGUE } from './prompt.js';
 import { VisitSession } from './session.js';
 import { normalizeModelList, filterModels } from './model-picker.js';
 
@@ -103,6 +103,7 @@ export function setupLlmUi({
   let activeDef = null;
   let activeGatePassed = true;
   let activeOutcome = null;
+  let victoryActive = false;
   let lastNpcId = null;
   let activeAbort = null;
   let modelsAbort = null;
@@ -720,17 +721,19 @@ export function setupLlmUi({
     settingsBtn.title = 'Configure AI provider and API key';
     if (activeNpc) {
       titleEl.textContent = displayTitleFor(activeNpc);
-      roomBadgeEl.textContent = activeNpc.location.code;
+      roomBadgeEl.textContent = victoryActive ? 'VICTORY' : activeNpc.location.code;
+      roomBadgeEl.classList.toggle('is-victory', victoryActive);
       roomBadgeEl.hidden = false;
     } else {
       titleEl.textContent = 'AI Personas';
+      roomBadgeEl.classList.remove('is-victory');
       roomBadgeEl.hidden = true;
     }
     metaEl.textContent = config.enabled
       ? `${profile.label} · ${shortModelLabel(profile.model)}`
       : 'Classic 1984 (Off)';
-    resetBtn.hidden = !activeNpc || feedEl.childElementCount === 0;
-    composerForm.hidden = !config.enabled || !activeNpc || !canSpeak(activeNpc);
+    resetBtn.hidden = victoryActive || !activeNpc || feedEl.childElementCount === 0;
+    composerForm.hidden = victoryActive || !config.enabled || !activeNpc || !canSpeak(activeNpc);
   }
 
   function renderEmptyChronicle() {
@@ -1257,7 +1260,7 @@ export function setupLlmUi({
   }
 
   function handleFollowUpSubmit() {
-    if (busy || !activeNpc || !canSpeak(activeNpc)) return;
+    if (busy || victoryActive || !activeNpc || !canSpeak(activeNpc)) return;
     const text = promptInput.value.trim();
     if (!text) return;
     promptInput.value = '';
@@ -1377,6 +1380,175 @@ export function setupLlmUi({
     setBusy(false);
     if (res.usedFallback) logFallbackDiagnostic('pense', profile, res);
     populatePenseCard(res);
+  }
+
+  function buildVictoryStatsCard(payload, turnContext) {
+    const dayNum = Number(payload.day) || 1;
+    const dayLabel = `${dayNum} ${dayNum === 1 ? 'day' : 'days'}`;
+    const questerName = turnContext?.player?.name || 'Quester';
+    const questerPeople = turnContext?.player?.people;
+    const questerText = questerPeople ? `${questerName} (${questerPeople})` : questerName;
+    const rawItem = String(payload.offeredItem ?? '').trim();
+    const itemText = rawItem
+      ? rawItem.charAt(0).toUpperCase() + rawItem.slice(1).toLowerCase()
+      : 'A shuba or vine rope';
+
+    const rows = [
+      ['Quester', questerText],
+      ['Rescued with', itemText],
+      ['Duration', dayLabel],
+      ['Play time', payload.playTime || '00:00:00'],
+      ['Completion', `${payload.completion ?? 0}%`],
+    ];
+    if (payload.spiritLimit != null) {
+      rows.push(['Spirit limit', String(payload.spiritLimit)]);
+    }
+
+    const grid = el('dl', { className: 'llm-stats-grid' });
+    for (const [label, value] of rows) {
+      grid.append(
+        el('dt', { className: 'llm-stat-label', text: label }),
+        el('dd', { className: 'llm-stat-value', text: value }),
+      );
+    }
+
+    return el(
+      'article',
+      { className: 'llm-entry llm-victory-stats' },
+      el('div', { className: 'llm-speaker', text: 'QUEST COMPLETE · GREEN-SKY IS SAVED' }),
+      el('p', { className: 'llm-stats-rank', text: payload.rank || 'QUESTER' }),
+      grid,
+    );
+  }
+
+  async function triggerVictory(state, def, payload, { retryContext = null, echoOffer = true } = {}) {
+    const npcNode = buildNpcNode(data, def, personas);
+    if (!npcNode) return;
+    if (state) syncSessionTo(state, npcNode.id);
+    victoryActive = true;
+    activeNpc = npcNode;
+    activeDef = def;
+    activeGatePassed = true;
+    activeOutcome = null;
+
+    const turnContext = retryContext ?? buildTurnContext(state, def, { gatePassed: true });
+    const questNumber = state?.questNumber || visitSession.questNumber || 1;
+    const visit = state?.visit || visitSession.visit || 0;
+    const speakerTitle = `${displayTitleFor(npcNode)} · Rescued`;
+    const rawItem = String(payload.offeredItem ?? '').trim();
+    const itemNatural = rawItem ? rawItem.toLowerCase() : 'a shuba or vine rope';
+
+    open('chat', { focusTarget: 'canvas' });
+    clearEmptyPlaceholder();
+    if (echoOffer) {
+      appendStatusNote(`Offered ${itemNatural} to ${displayTitleFor(npcNode)}.`);
+    }
+
+    abortActive();
+    const seq = ++requestSeq;
+    await configReady;
+    if (seq !== requestSeq || !victoryActive) return;
+
+    const profile = profileFromConfig(config);
+    const appendStats = () => {
+      const statsCard = buildVictoryStatsCard(payload, turnContext);
+      feedEl.append(statsCard);
+      scrollFeedToBottom();
+      updateHeader();
+      return statsCard;
+    };
+
+    if (!isProfileReady(profile)) {
+      const fallbackEntry = el(
+        'article',
+        { className: 'llm-entry llm-npc llm-victory-speech' },
+        el('div', { className: 'llm-speaker', text: speakerTitle }),
+        el('p', { className: 'llm-text', text: CANON_VICTORY_MONOLOGUE }),
+      );
+      let statsCard = null;
+      fallbackEntry.append(
+        el(
+          'div',
+          { className: 'llm-badge-row' },
+          el('span', { className: 'llm-badge llm-badge-warn', text: 'Classic 1984 fallback (configure model & key in Settings)' }),
+          el('button', {
+            type: 'button',
+            className: 'llm-btn llm-btn-inline',
+            text: 'Retry',
+            onClick: () => {
+              fallbackEntry.remove();
+              statsCard?.remove();
+              triggerVictory(null, def, payload, { retryContext: turnContext, echoOffer: false });
+            },
+          }),
+        ),
+      );
+      feedEl.append(fallbackEntry);
+      statsCard = appendStats();
+      return;
+    }
+
+    const bodyEl = el('p', { className: 'llm-text llm-streaming', text: '…' });
+    const entryEl = el(
+      'article',
+      { className: 'llm-entry llm-npc llm-victory-speech' },
+      el('div', { className: 'llm-speaker', text: speakerTitle }),
+      bodyEl,
+    );
+    feedEl.append(entryEl);
+    scrollFeedToBottom();
+    updateHeader();
+
+    const controller = new AbortController();
+    activeAbort = controller;
+    setBusy(true);
+
+    let streamed = '';
+    const res = await visitSession.victory(npcNode, {
+      questNumber,
+      visit,
+      victory: payload,
+      context: turnContext,
+      profile,
+      stream: true,
+      signal: controller.signal,
+      fetchFn,
+      onDelta: (chunk) => {
+        if (seq !== requestSeq) return;
+        streamed += chunk;
+        bodyEl.textContent = streamed;
+        scrollFeedToBottom();
+      },
+    });
+
+    if (seq !== requestSeq) return;
+    activeAbort = null;
+    setBusy(false);
+    bodyEl.classList.remove('llm-streaming');
+    bodyEl.textContent = res.text;
+    let statsCard = null;
+    if (res.usedFallback) {
+      logFallbackDiagnostic('victory', profile, res);
+      const reason = res.error ? `Classic 1984 fallback (${res.error})` : 'Classic 1984 fallback';
+      entryEl.append(
+        el(
+          'div',
+          { className: 'llm-badge-row' },
+          el('span', { className: 'llm-badge llm-badge-warn', text: reason }),
+          el('button', {
+            type: 'button',
+            className: 'llm-btn llm-btn-inline',
+            text: 'Retry',
+            onClick: () => {
+              entryEl.remove();
+              statsCard?.remove();
+              triggerVictory(null, def, payload, { retryContext: turnContext, echoOffer: false });
+            },
+          }),
+        ),
+      );
+    }
+    statsCard = appendStats();
   }
 
   // --- Wire Controls & Keyboard Containment ---
@@ -1503,17 +1675,38 @@ export function setupLlmUi({
         }
         if (!config.enabled) continue;
         if (llm.kind === 'speak') {
+          victoryActive = false;
           triggerSpeak(state, def, llm);
         } else if (llm.kind === 'pense') {
+          victoryActive = false;
           triggerPense(state, def, llm);
+        } else if (llm.kind === 'victory') {
+          triggerVictory(state, def, llm);
         }
       }
     },
     syncRoom(state, { closePanel = false } = {}) {
+      if (!closePanel && victoryActive && state?.title) {
+        updateHeader();
+        return;
+      }
       abortActive();
       setBusy(false);
+      const wasVictory = victoryActive;
+      victoryActive = false;
       if (closePanel) close();
       if (!state) return;
+      if (state.title || state.demo || wasVictory) {
+        visitSession.reset();
+        lastNpcId = null;
+        activeNpc = null;
+        activeDef = null;
+        activeOutcome = null;
+        feedEl.replaceChildren();
+        renderEmptyChronicle();
+        updateHeader();
+        return;
+      }
       const npcId = state.creature?.def?.state_id ?? null;
       const sync = syncSessionTo(state, npcId);
       if (sync.reset || npcId == null) {

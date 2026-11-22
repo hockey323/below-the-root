@@ -442,6 +442,73 @@ export function parsePenseOutput(rawText, fallbackPense = { emotion: null, messa
   };
 }
 
+export const CANON_VICTORY_MONOLOGUE =
+  'I am Raamo, the Spirit Gifted. You have saved my life and fulfilled the prophecy. The quest is complete. Green-Sky is saved.';
+
+function formatOfferedItem(itemName) {
+  const clean = String(itemName ?? '').trim();
+  if (!clean) return 'a shuba or vine rope';
+  return clean.toLowerCase();
+}
+
+/**
+ * Build OpenAI chat messages for Raamo's special closing monologue of gratitude
+ * when rescued via `OFFER` of a shuba or vine rope.
+ * @param {object} npcNode
+ * @param {object} [victory]
+ * @param {object} [context]
+ */
+export function buildVictoryMessages(npcNode, victory = {}, context = {}) {
+  const itemText = formatOfferedItem(victory.offeredItem);
+  const locationText = describeLocation(npcNode?.location, context.roomSigns, npcNode?.role);
+  const questerLine = formatQuesterLine(context);
+  const history = Array.isArray(context.history)
+    ? context.history.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content)
+    : [];
+
+  const systemLines = [
+    WORLD_BRIEF,
+    '',
+    `You are roleplaying: ${formatSpeakerHeader(npcNode)}.`,
+    `Where you are: ${locationText}.`,
+    ...formatPersonaLines(npcNode?.persona, false),
+    questerLine,
+    '',
+    `CLIMAX MOMENT — RESCUE COMPLETE: The quester has just physically handed you ${itemText} using OFFER!`,
+    `Your long isolation in this hidden chamber beneath the roots is finally over. With ${itemText} in your hands, your terror of falling is overcome and you can ascend safely back to Green-Sky.`,
+    'Canonical victory truths to weave naturally into your own heartfelt words:',
+    '- You are Raamo, the Spirit Gifted, and this quester has saved your life and fulfilled the prophecy.',
+    `- Express deep, specific gratitude for ${itemText} and for the courage it took to brave the dark caverns and find your hidden chamber.`,
+    '- Honor the quester directly (and the hope of lasting unity between Kindar and Erdlings across Green-Sky) as you look forward to returning to the Grund trees and reuniting with your mother near the Temple.',
+    '- The quest is complete and Green-Sky is saved.',
+    '- Do NOT mention game statistics, day counts, play times, completion percentages, ranks, or game UI labels — a separate quest summary card will appear immediately below your words.',
+  ];
+
+  if (history.length > 0) {
+    systemLines.push(
+      'Honor the conversation you just had with this quester before they handed you the item, responding warmly to what they said rather than ignoring it.',
+    );
+  }
+  if (context.extraDirectives) systemLines.push(context.extraDirectives);
+
+  systemLines.push(
+    '',
+    'Output rules:',
+    '- Deliver a heartfelt closing monologue of gratitude in character (4 to 6 concise sentences, 1 or 2 short paragraphs).',
+    '- Plain text only: NO markdown, NO quotation marks around your whole reply, NO *action asterisks*, NO narrator commentary.',
+    '- Use natural Green-Sky speech ("quester", "friend", or the quester\'s name) — NEVER use formal honorifics like "sir", "madam", or "ma\'am".',
+    '- Stay faithful to Raamo\'s gentle, humble, deeply relieved 1984 literary fantasy voice.',
+  );
+
+  const finalUserPrompt = `[The quester hands you ${itemText}. Your rescue is complete and the prophecy is fulfilled. Deliver your closing monologue of gratitude to the quester.]`;
+
+  return [
+    { role: 'system', content: systemLines.join('\n') },
+    ...history,
+    { role: 'user', content: finalUserPrompt },
+  ];
+}
+
 function normalizeEmotionLabel(value) {
   const clean = String(value ?? '').replace(/[*`"']/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
   if (!clean) return null;

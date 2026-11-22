@@ -987,8 +987,11 @@ Promise.all([
         session.playbackError = err.message;
         seekRoom = null; log(err.message);
       }
-      if (previousTitle !== state.title) pointer.cancel();
-      else if (previousRoom !== state.room) {
+      if (previousTitle !== state.title) {
+        pointer.cancel();
+        llmUi?.syncRoom(state);
+        cheatsUi?.sync(state);
+      } else if (previousRoom !== state.room) {
         pointer.changeRoom();
         llmUi?.syncRoom(state);
         cheatsUi?.sync(state);

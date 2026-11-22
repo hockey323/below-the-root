@@ -233,7 +233,7 @@ export function* offer(state) {
     });
     return reply(state, 'offer_refused');
   }
-  if (target.result === 'quest_complete') return yield* win(state);
+  if (target.result === 'quest_complete') return yield* win(state, c, o);
   destroy(o);
   state.paid = true;
   let note = `Quester paid ${o.name} as toll; you accepted it and opened the passage.`;
@@ -251,17 +251,30 @@ export function* offer(state) {
 }
 
 // time.md, The endings: the whole score
-function* win(state) {
+function* win(state, c, o) {
   state.progress.won = true;
   state.progress.finishedAt = state.simticks;
   const day = state.clock.day;
+  const rank = day < 15 ? 'MASTER QUESTER' : day < 30 ? 'HIGHLY GIFTED QUESTER' : 'GIFTED QUESTER';
+  const timeText = playTime(state);
+  const pct = completion(state);
+  emitLlm(state, {
+    kind: 'victory',
+    creatureId: c.def.state_id,
+    offeredItem: o.name,
+    day,
+    rank,
+    playTime: timeText,
+    completion: pct,
+    spiritLimit: state.player?.spiritLimit ?? null,
+    cheated: Boolean(state.cheated),
+  });
   sayWrapped(state, 'I AM RAAMO, THE SPIRIT GIFTED.',
     'YOU HAVE SAVED MY LIFE AND FULFILLED THE PROPHESY.  THE QUEST IS COMPLETE.  GREEN-SKY IS SAVED.');
   startTune(state, TUNE.over);
   yield* buttonPress();
-  const rank = day < 15 ? 'MASTER QUESTER.' : day < 30 ? 'HIGHLY GIFTED QUESTER.' : 'GIFTED QUESTER.';
-  sayWrapped(state, `YOU HAVE FINISHED THE QUEST IN ${day} DAYS. YOU ARE A ${rank}`);
-  print(state, PANEL_ROW + 3, 1, `${playTime(state)} PLAY / ${completion(state)}% COMPLETE`);
+  sayWrapped(state, `YOU HAVE FINISHED THE QUEST IN ${day} DAYS. YOU ARE A ${rank}.`);
+  print(state, PANEL_ROW + 3, 1, `${timeText} PLAY / ${pct}% COMPLETE`);
   startTune(state, TUNE.rank);
   yield* buttonPress();
   state.ended = 'won';
