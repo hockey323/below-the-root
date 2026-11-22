@@ -65,6 +65,16 @@ function logFallbackDiagnostic(kind, profile, res) {
 }
 
 /**
+ * Determine whether saving the AI settings form should keep/enable AI Personas.
+ * Clicking Save / Save & Play enables AI unless the user explicitly unchecked
+ * "Enable AI Personas" during this settings visit.
+ * @param {{ checked: boolean, userTouchedEnabled: boolean }} state
+ */
+export function resolveSettingsEnabled({ checked, userTouchedEnabled }) {
+  return Boolean(checked) || !userTouchedEnabled;
+}
+
+/**
  * Mount the AI Dialogue Chronicle and Settings UI into `#llm-panel` and `#llm-toggle`.
  * @param {object} opts
  */
@@ -100,6 +110,7 @@ export function setupLlmUi({
   let pointerInComboList = false;
   let requestSeq = 0;
   let busy = false;
+  let enabledTouched = false;
 
   // --- Build Panel DOM (zero innerHTML) ---
   panel.replaceChildren();
@@ -199,13 +210,19 @@ export function setupLlmUi({
   const enabledInput = el('input', {
     id: 'llm-enabled',
     type: 'checkbox',
+    onChange: () => {
+      enabledTouched = true;
+    },
   });
   const presetSelect = el(
     'select',
     {
       id: 'llm-preset',
       className: 'llm-field-control',
-      onChange: () => syncPresetPlaceholders(true),
+      onChange: () => {
+        syncPresetPlaceholders(true);
+        autoEnableOnEdit();
+      },
     },
     ...Object.values(PROVIDER_PRESETS).map((p) => el('option', { value: p.id, text: p.label })),
   );
@@ -215,6 +232,9 @@ export function setupLlmUi({
     className: 'llm-field-control',
     autocomplete: 'off',
     spellcheck: 'false',
+    onInput: () => {
+      if (baseUrlInput.value.trim()) autoEnableOnEdit();
+    },
   });
   const comboListId = 'llm-model-listbox';
   const comboListEl = el('div', {
@@ -259,6 +279,7 @@ export function setupLlmUi({
       }
     },
     onInput: () => {
+      if (modelInput.value.trim()) autoEnableOnEdit();
       if (loadedModels.length > 0) openCombo({ showAll: false });
     },
     onBlur: () => {
@@ -350,11 +371,17 @@ export function setupLlmUi({
     autocomplete: 'off',
     spellcheck: 'false',
     placeholder: 'Paste API key',
+    onInput: () => {
+      if (apiKeyInput.value.trim()) autoEnableOnEdit();
+    },
   });
   const keyStatusEl = el('p', { className: 'llm-hint' });
   const rememberKeyInput = el('input', {
     id: 'llm-remember-key',
     type: 'checkbox',
+    onChange: () => {
+      if (rememberKeyInput.checked) autoEnableOnEdit();
+    },
   });
   const forgetKeyBtn = el('button', {
     type: 'button',
@@ -367,6 +394,7 @@ export function setupLlmUi({
     {
       id: 'llm-context-mode',
       className: 'llm-field-control',
+      onChange: () => autoEnableOnEdit(),
     },
     el('option', { value: 'visit', text: 'Reset on leaving room (Default)' }),
     el('option', { value: 'quest', text: 'Keep across rooms (Same NPC)' }),
@@ -610,6 +638,7 @@ export function setupLlmUi({
     const entry = comboItems[index];
     if (!entry) return;
     modelInput.value = entry.id;
+    autoEnableOnEdit();
     closeCombo();
     modelInput.focus({ preventScroll: true });
   }
@@ -743,7 +772,14 @@ export function setupLlmUi({
     }
   }
 
+  function autoEnableOnEdit() {
+    if (!enabledTouched && !enabledInput.checked) {
+      enabledInput.checked = true;
+    }
+  }
+
   function populateSettingsForm() {
+    enabledTouched = false;
     enabledInput.checked = config.enabled;
     presetSelect.value = config.preset;
     baseUrlInput.value = config.baseUrl;
@@ -847,6 +883,7 @@ export function setupLlmUi({
       settingsStatusEl.textContent = err.message;
       return;
     }
+    autoEnableOnEdit();
 
     const controller = new AbortController();
     modelsAbort = controller;
@@ -882,7 +919,11 @@ export function setupLlmUi({
   }
 
   function handleSaveSettings() {
-    const enabled = enabledInput.checked;
+    const enabled = resolveSettingsEnabled({
+      checked: enabledInput.checked,
+      userTouchedEnabled: enabledTouched,
+    });
+    if (enabled && !enabledInput.checked) enabledInput.checked = true;
     const preset = presetSelect.value;
     const baseUrl = baseUrlInput.value.trim();
     const model = modelInput.value.trim();
@@ -915,6 +956,7 @@ export function setupLlmUi({
       storages,
     );
     visitSession.setMode(config.contextMode);
+    enabledTouched = false;
     apiKeyInput.value = '';
     renderKeyStatus();
     updateToggleButton();

@@ -36,6 +36,7 @@ import {
   normalizeModelList,
   filterModels,
 } from '../src/llm/index.js';
+import { resolveSettingsEnabled } from '../src/llm/ui.js';
 import { CLASS } from '../src/data.js';
 import { executeCommand, restTick } from '../src/verbs.js';
 import { Session } from '../src/record.js';
@@ -941,4 +942,14 @@ test('isTextChatModel and normalizeModelList filter out music, image, video, emb
 
   const unfiltered = normalizeModelList(catalog, { textChatOnly: false });
   assert.equal(unfiltered.length, catalog.length);
+});
+
+test('resolveSettingsEnabled keeps AI on when saving unless the user explicitly unchecked it', () => {
+  // Fresh settings saved via Save & Play without touching the enable checkbox turn AI on.
+  assert.equal(resolveSettingsEnabled({ checked: false, userTouchedEnabled: false }), true);
+  // Already-enabled or explicitly checked settings stay on.
+  assert.equal(resolveSettingsEnabled({ checked: true, userTouchedEnabled: false }), true);
+  assert.equal(resolveSettingsEnabled({ checked: true, userTouchedEnabled: true }), true);
+  // Explicitly unchecking "Enable AI Personas" disables AI (Classic 1984 mode).
+  assert.equal(resolveSettingsEnabled({ checked: false, userTouchedEnabled: true }), false);
 });
