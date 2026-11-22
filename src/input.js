@@ -230,7 +230,7 @@ export function directionPress() {
   };
 }
 
-const OFF_PICTURE_IGNORE = 'button, input, select, textarea, a, dialog, #help-screen, #map-screen, #replay-controls, #monitor-controls, #llm-panel';
+const OFF_PICTURE_IGNORE = 'button, input, select, textarea, a, dialog, #help-screen, #map-screen, #replay-controls, #monitor-controls, #llm-panel, #cheats-panel';
 const TAP_MS = 150;
 const DOUBLE_MS = 200;
 const SELF_PADDING = 12;
