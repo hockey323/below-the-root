@@ -26,6 +26,12 @@ with browser_page('/play?player=0', viewport={'width': 1280, 'height': 860}) as 
     cheats_panel.get_by_label('Shuba never tears').check()
     cheats_panel.get_by_label('Food & Rest stay maxed').check()
 
+    # Section headers collapse and expand their contents.
+    cheats_panel.locator('summary', has_text='Protections & Modes').click()
+    expect(cheats_panel.get_by_label('Shuba never tears')).to_be_hidden()
+    cheats_panel.locator('summary', has_text='Protections & Modes').click()
+    expect(cheats_panel.get_by_label('Shuba never tears')).to_be_visible()
+
     state = observe(page)['checkpoint']
     assert state['player']['spiritLimit'] == 10
     assert any(o['class'] == 3 and o['carried'] for o in state['objects'])

@@ -63,6 +63,37 @@ export function setupCheatsUi({
   let config = loadCheatConfig(storage);
   let lastSyncKey = '';
 
+  const SECTIONS_KEY = 'btr.cheats.sections.v1';
+  let collapsedSections = {};
+  try {
+    const raw = storage?.getItem?.(SECTIONS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') collapsedSections = parsed;
+    }
+  } catch { /* ignore storage errors */ }
+
+  function saveCollapsedSections() {
+    try {
+      storage?.setItem?.(SECTIONS_KEY, JSON.stringify(collapsedSections));
+    } catch { /* ignore storage errors */ }
+  }
+
+  function makeSection(id, title, ...children) {
+    const details = el(
+      'details',
+      { className: 'cheats-section', dataset: { section: id }, open: !collapsedSections[id] },
+      el('summary', { className: 'cheats-section-title' }, el('span', { text: title })),
+      el('div', { className: 'cheats-section-content' }, ...children),
+    );
+    details.addEventListener('toggle', () => {
+      if (details.open) delete collapsedSections[id];
+      else collapsedSections[id] = true;
+      saveCollapsedSections();
+    });
+    return details;
+  }
+
   panel.replaceChildren();
   panel.classList.add('cheats-shell');
 
@@ -164,10 +195,9 @@ export function setupCheatsUi({
   const kindarValEl = el('span', { className: 'cheats-step-val', text: '0' });
   const erdlingValEl = el('span', { className: 'cheats-step-val', text: '0' });
 
-  const statsSection = el(
-    'section',
-    { className: 'cheats-section' },
-    el('h3', { className: 'cheats-section-title', text: 'Spirit, Stats & Standing' }),
+  const statsSection = makeSection(
+    'stats',
+    'Spirit, Stats & Standing',
     el(
       'div',
       { className: 'cheats-btn-row' },
@@ -321,17 +351,15 @@ export function setupCheatsUi({
     });
   }
 
-  const rareItemsSection = el(
-    'section',
-    { className: 'cheats-section' },
-    el('h3', { className: 'cheats-section-title', text: 'Rare & Unique Items' }),
+  const rareItemsSection = makeSection(
+    'rare',
+    'Rare & Unique Items',
     el('div', { className: 'cheats-btn-grid' }, ...CHEAT_RARE_ITEMS.map(makeItemButton)),
   );
 
-  const supplyItemsSection = el(
-    'section',
-    { className: 'cheats-section' },
-    el('h3', { className: 'cheats-section-title', text: 'Gear & Supplies' }),
+  const supplyItemsSection = makeSection(
+    'supplies',
+    'Gear & Supplies',
     el(
       'div',
       { className: 'cheats-btn-grid' },
@@ -412,10 +440,9 @@ export function setupCheatsUi({
     ),
   );
 
-  const worldSection = el(
-    'section',
-    { className: 'cheats-section' },
-    el('h3', { className: 'cheats-section-title', text: 'AI & World Testing' }),
+  const worldSection = makeSection(
+    'world',
+    'AI & World Testing',
     el(
       'div',
       { className: 'cheats-btn-row' },
@@ -448,12 +475,7 @@ export function setupCheatsUi({
     ),
   );
 
-  const togglesSection = el(
-    'section',
-    { className: 'cheats-section' },
-    el('h3', { className: 'cheats-section-title', text: 'Protections & Modes' }),
-    togglesList,
-  );
+  const togglesSection = makeSection('toggles', 'Protections & Modes', togglesList);
 
   const bodyEl = el(
     'div',
