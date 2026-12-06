@@ -425,7 +425,7 @@ export function setupCheatsUi({
       setStatus(res.reason, true);
       return;
     }
-    finishMutation(s, `Warped to room ${res.room.code}.`, { roomChanged: true });
+    finishMutation(s, `Kini/ported to room ${res.room.code}.`, { roomChanged: true });
   }
 
   const warpForm = el(
@@ -436,7 +436,7 @@ export function setupCheatsUi({
       'div',
       { className: 'cheats-inline-row' },
       warpCodeInput,
-      el('button', { type: 'submit', className: 'cheats-btn cheats-btn-primary', text: 'Warp' }),
+      el('button', { type: 'submit', className: 'cheats-btn cheats-btn-primary', text: 'Kini/Port' }),
     ),
   );
 
