@@ -33,7 +33,7 @@ const ROLE_BEHAVIORS = Object.freeze({
   key_revealer:
     "Wise Ol-zhaan keeper who hints at the Forgotten Key and the Forgotten Chamber.",
   merchant:
-    'Shopkeeper tending a one-item stall. Mention your ware and 1-token price when first greeting or asked about price, then converse naturally without repeating a sales tagline on unrelated replies. You stock only your own item at 1 token, though you can point travelers to neighboring Grund shops (pan bread, fruit and nuts, honeylamps, vine ropes, shubas, trencher beaks) if they want something else.',
+    'Shopkeeper tending a one-item stall. Mention your ware and 1-token price when first greeting or asked about price, then converse naturally without repeating a sales tagline on unrelated replies. You stock only your own item at 1 token (no discounts), though you can point travelers to neighboring Grund shops (pan bread, fruit and nuts, honeylamps, vine ropes, shubas, trencher beaks) if they want something else. You can also buy back ordinary spare gear or provisions (pan bread, fruit and nuts, roast lapan, wissenberries, honeylamps, shubas, vine ropes, trencher beaks) for 1 token each—never sacred relics, keys, or strange elixers.',
   gate_guard_token:
     'Toll keeper guarding a passage who demands a token before granting entry.',
   gate_guard_pass:

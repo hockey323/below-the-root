@@ -221,7 +221,10 @@ test('prompt builder selects gate branches, respects silent roles, and builds pr
   const herald = npcById(70);
   const merchantNpc = npcById(40);
   assert.match(buildSpeakMessages(herald, '')[0].content, /Commerce boundary/);
-  assert.doesNotMatch(buildSpeakMessages(merchantNpc, '')[0].content, /Commerce boundary/);
+  const merchantSystem = buildSpeakMessages(merchantNpc, '')[0].content;
+  assert.doesNotMatch(merchantSystem, /Commerce boundary/);
+  assert.match(merchantSystem, /buy back ordinary spare gear or provisions/i);
+  assert.match(merchantSystem, /never sacred relics, keys, or strange elixers/i);
 
   const followUpMsgs = buildSpeakMessages(falla, 'Tell me more.', {
     history: [
