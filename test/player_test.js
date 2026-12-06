@@ -1,7 +1,7 @@
 import { enterRoom } from '../src/world.js';
-import { newState, startQuest, openCommandMenu } from '../src/game.js';
+import { newState, startQuest, openCommandMenu, tick } from '../src/game.js';
 import { IDLE, Keyboard } from '../src/input.js';
-import { loadTestData, stick } from './helpers.js';
+import { loadTestData, stick, lines } from './helpers.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { idleFrame, step } from '../src/player.js';
@@ -26,6 +26,26 @@ async function playerFixture() {
 
   return { at, controls };
 }
+
+test('a torn shuba notice clears on the next action', async () => {
+  const { at, controls } = await playerFixture();
+  const state = at('86', 7, 12, 1);
+  const shuba = state.objects.find(o => o.class === CLASS.SHUBA);
+  shuba.carried = true;
+  state.rng = () => 0;
+  state.player.fallen = 20;
+  step(state);
+  assert.equal(shuba.exists, false);
+  assert.equal(lines(state)[0], 'YOUR SHUBA HAS TORN');
+  tick(state);
+  tick(state);
+  assert.equal(lines(state)[0], 'YOUR SHUBA HAS TORN');
+  controls.input = { dx: 1, dy: 0, fire: false };
+  tick(state);
+  assert.equal(state.verb, null);
+  assert.equal(state.verbUnread, true);
+  assert.ok(lines(state).every(line => !line));
+});
 
 test('a leap onto a ledge ends in the idle pose with no further input', async () => {
   const { at, controls } = await playerFixture();
@@ -163,4 +183,35 @@ test('standing in bramble, the first step or turn knocks you down where you stan
     assert.ok(p.knockdown > 0);
     assert.deepEqual([p.col, p.row], [13, 12]);
   }
+});
+
+test('a leap from a crawl in a low tunnel lands crouched on the tunnel floor', async () => {
+  const { at, controls } = await playerFixture();
+  const state = at('AE', 39, 12, -1);
+  const p = state.player;
+  p.crawling = true;
+  p.frame = idleFrame(p);
+  controls.input = { dx: -1, dy: 0, fire: true };
+  step(state);
+  assert.ok(p.leaping);
+  controls.input = { dx: 0, dy: 0, fire: false };
+  for (let i = 0; i < 12 && p.leaping; i += 1) step(state);
+  assert.equal(p.leaping, false);
+  assert.equal(p.row, 12);
+  assert.equal(p.crawling, true);
+  assert.equal(p.knockdown, 0);
+  assert.ok(openCommandMenu(state), 'standing on the tunnel floor, the menu opens');
+});
+
+test('a figure above a wall tile stands on it, opens the menu and walks', async () => {
+  const { at, controls } = await playerFixture();
+  const state = at('50', 8, 3, 1);
+  const p = state.player;
+  for (let i = 0; i < 4; i += 1) step(state);
+  assert.deepEqual([p.col, p.row, p.fallen], [8, 3, 0]);
+  assert.ok(openCommandMenu(state), 'standing on the wall, the menu opens');
+  const walker = at('50', 8, 3, 1);
+  controls.input = { dx: 1, dy: 0, fire: false };
+  for (let i = 0; i < 4; i += 1) step(walker);
+  assert.ok(walker.player.col > 8);
 });

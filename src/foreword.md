@@ -51,7 +51,7 @@ I've played it through multiple times on several different platforms.  After som
 
 I've added several quality-of-life improvements, like auto-saving your game every screen, a permanent status indicator, and the map filling in as you explore.  I've put at least a hundred hours of attention and care into this project, to make this into a delightful experience of a work of art that has meant a lot to me over the years.  Preservation and low-key educational toys are both long-time interests of mine, and this project combines them into one glorious restoration.
 
-If you enjoyed this journey down memory lane, I'd love if you [checked out my other work](https://saul.pw).  Please reach out if any of it resonates with you!
+If you enjoyed this journey down memory lane, I'd love if you [checked out my other work](https://saul.pw).  You can also [get a monthly-ish email about what I'm making](https://buttondown.com/saulpw?tag=btr&tag=new).  Please reach out if any of it resonates with you!
 
 -- [Saul Pwanson](mailto:btr@saul.pw) (Curator, Century Arcade)
 

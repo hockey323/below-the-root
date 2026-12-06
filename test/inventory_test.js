@@ -87,7 +87,6 @@ test('each item verb retains its accepted items and duplicate policy', async () 
   for (const [verb, filter] of [['DROP', null], ['OFFER', null], ['USE', 'usable'], ['EAT', 'edible'], ['SELL', 'sellable']]) {
     const state = questState(data);
     if (['SELL', 'OFFER'].includes(verb)) faceCreature(state, 26);
-    if (verb === 'DROP') state.player.col = 23;
     for (const item of data.items) give(state, item.class);
     give(state, CLASS.BREAD);
     paintScreen(state);

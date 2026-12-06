@@ -111,7 +111,9 @@ export function* runMenu(state) {
     ? yield* chooseCommand(state, verb) : fn ? yield* fn(state) : undefined;
   if (result === WOKE) return;
   if (result === CANCELLED) return clearPanel(state);
-  if (NO_TRAILING_READ.has(verb) || state.ended) return;
+  if (state.ended) return;
+  if (NO_TRAILING_READ.has(verb)
+      && (verb !== 'DROP' || state.demo || !state.panel.some(Boolean))) return;
   yield* anyInput();
   // A result message closes on the next action; gameplay still owns that action.
   state.verbUnread = !state.demo;
@@ -162,15 +164,18 @@ const BLOCKS_DROP = new Set(['object', 'wall', 'bramble']);
 
 function dropTarget(state) {
   const p = state.player;
+  if (p.indoors && state.room.room !== state.nidPlace.room) return null;
+  const col = p.col + (p.facing < 0 ? -1 : 0);
   const at = (dc, dr) => role(state, cell(state, p.col + dc, p.row + dr));
-  if (p.indoors && state.room.room === state.nidPlace.room && at(0, -1) === 'home_nid'
-      && at(0, -2) !== 'object' && at(1, -2) !== 'object') {
-    return { col: p.col, row: p.row - 2 };
+  if (p.indoors && at(0, -1) === 'home_nid'
+      && at(0, -2) !== 'object' && at(p.facing, -2) !== 'object') {
+    return { col, row: p.row - 2 };
   }
+  const below = cell(state, p.col, p.row + 1);
   const ahead = cell(state, p.col + p.facing, p.row);
-  if (isSolid(state, cell(state, p.col, p.row + 1)) && at(0, 0) !== 'object'
-      && isSolid(state, ahead) && !BLOCKS_DROP.has(role(state, ahead))) {
-    return { col: p.col + p.facing, row: p.row };
+  if (below < GROWN_LIMB_TILE && isSolid(state, below) && at(0, 0) !== 'object'
+      && !isSolid(state, ahead) && !BLOCKS_DROP.has(role(state, ahead))) {
+    return { col, row: p.row };
   }
   return null;
 }

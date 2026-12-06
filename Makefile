@@ -41,6 +41,7 @@ build: node_modules/.package-lock.json
 	mkdir -p $(BUILD)/assets/box && cp assets/box/* $(BUILD)/assets/box/
 	mkdir -p $(BUILD)/assets/manual && cp assets/manual/*.webp $(BUILD)/assets/manual/
 	mkdir -p $(BUILD)/assets/sound && cp assets/sound/*.mp3 $(BUILD)/assets/sound/
+	mkdir -p $(BUILD)/assets/screenshots && cp assets/screenshots/*.png $(BUILD)/assets/screenshots/
 	node tools/build-headers.mjs $(BUILD)
 
 release:

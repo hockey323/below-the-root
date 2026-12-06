@@ -525,14 +525,18 @@ otherwise TAKE, DROP and KINIPORT redraw just the object's two cells.
 **DROP** -- works out where the thing would land *before* asking what
 to drop:
 
-- indoors in your own nid-place, with the shelf over your own nid
-  directly above you and the cells above clear of objects, it goes on
-  the shelf, two rows up;
-- otherwise the floor must be solid, your own cell must be free of
-  objects, and the cell in the facing direction must be solid and be
-  neither an object, a wall nor a bramble -- that cell is where it
-  goes;
+- indoors anywhere but your own nid-place, nothing can be dropped;
+- in your own nid-place, with the shelf over your own nid directly
+  above you, and the shelf cells above you and on your facing side
+  clear of objects, it goes on the shelf, two rows up;
+- otherwise you must stand on solid support whose tile is below `$DF`
+  (not a grown limb or rope), your own cell must be free of objects,
+  and the cell in the facing direction must be empty -- not solid, and
+  neither an object, a wall nor a bramble;
 - anything else gives "NOT HERE".
+
+The object lands at your own column when you face right, or one column
+left when you face left; the shelf uses the same footprint.
 
 Then you page through what you carry.  The chosen object is rewritten
 into this room at that cell, the room repaints and the weight comes

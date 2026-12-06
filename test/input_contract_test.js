@@ -336,7 +336,7 @@ test('gameplay aliases, opposites and rapid trigger taps survive different read 
 test('gamepad buttons and stick/d-pad aliases deliver distinct ordered menu presses', async () => {
   const { advance, until, fixture } = await inputContractFixture();
 
-  const { keys, session, state } = fixture();
+  const { keys, session, state } = fixture(s => { s.player.col = 23; });
   const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
   const gamepad = new Gamepad(keys, { getGamepads: () => [pad] });
   session.commandMenu();
