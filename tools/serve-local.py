@@ -10,6 +10,7 @@ import webbrowser
 
 class ReusableThreadingHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
+    request_queue_size = 128
 
 
 class LocalHandler(SimpleHTTPRequestHandler):
