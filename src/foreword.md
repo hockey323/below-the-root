@@ -7,7 +7,7 @@
 <span class="booklet-foot">
 <span class="booklet-by">port architecture by</span>
 <span class="booklet-arcade">Saul Pwanson</span>
-<span class="booklet-credit">fork by <a href="https://www.youtube.com/@normring/videos">Norm Ring</a> · original at <a href="https://root.saul.pw">root.saul.pw</a></span>
+<span class="booklet-credit">AI personas &amp; cheats fork by <a href="https://www.youtube.com/@normring/videos">Norm Ring</a> · original at <a href="https://root.saul.pw">root.saul.pw</a></span>
 </span>
 </div>
 
