@@ -113,6 +113,7 @@ export function setupCheatsUi({
       const state = getState();
       if (state) Object.assign(state.cheats, config);
       syncTogglesFromConfig();
+      syncToggleButton();
       sync(state, true);
       setStatus('All cheat toggles disabled.');
     },
@@ -183,6 +184,7 @@ export function setupCheatsUi({
             onMutate({ state, roomChanged: false });
             sync(state, true);
           }
+          syncToggleButton();
           setStatus(`${label}: ${config[key] ? 'ON' : 'OFF'}`);
         },
       });
@@ -561,7 +563,7 @@ export function setupCheatsUi({
 
   function close() {
     if (panel.hidden) return;
-    const hadFocus = panel.contains(document.activeElement);
+    const hadFocus = panel.contains(document.activeElement) || document.activeElement === toggleButton;
     panel.hidden = true;
     syncToggleButton();
     onLayoutChange();

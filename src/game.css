@@ -42,7 +42,23 @@ html:is(.game-fullscreen, .landscape-play) #desk[data-stage="map"] { display: co
 html:is(.game-fullscreen, .landscape-play) #desk[data-stage="map"] .bench-strip { display: none; }
 html:is(.game-fullscreen, .landscape-play) #desk[data-stage="map"] .bench-stage { position: fixed; inset: 0; z-index: 2; padding-bottom: 24px; background: #0f1914; }
 .monitor-away:not(.game-fullscreen, .landscape-play) #play { position: absolute; visibility: hidden; }
-html, body { background: #131c28 url(/assets/canopy/backdrop.jpg) center / cover no-repeat fixed; image-rendering: pixelated; }
+html, body { background: #0d141c; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: #131c28 url(/assets/canopy/backdrop.jpg) center / cover no-repeat;
+  image-rendering: pixelated;
+  transition: filter 900ms ease;
+}
+html[data-sky="dawn"] body::before { filter: brightness(1.22) saturate(1.15) sepia(.22) hue-rotate(-14deg); }
+html[data-sky="morning"] body::before { filter: brightness(1.42) saturate(1.18) hue-rotate(-12deg); }
+html[data-sky="midday"] body::before { filter: brightness(1.52) saturate(1.22) hue-rotate(-16deg); }
+html[data-sky="afternoon"] body::before { filter: brightness(1.30) saturate(1.18) sepia(.20) hue-rotate(-18deg); }
+html[data-sky="dusk"] body::before { filter: brightness(1.06) saturate(1.12) sepia(.16) hue-rotate(-24deg); }
+html[data-sky="twilight"] body::before { filter: none; }
+html[data-sky="night"] body::before { filter: brightness(.76) saturate(.92) contrast(1.06); }
+html[data-sky="underground"] body::before { filter: brightness(.40) saturate(.50) contrast(1.10); }
+html:is(.game-fullscreen, .landscape-play) body::before { display: none; }
+@media (prefers-reduced-motion: reduce) { body::before { transition: none; } }
 
 #site-header { position: fixed; z-index: 4; top: 30px; right: 30px; width: auto; height: auto; padding: 0; background: none; border: 0; }
 #site-header #navigation-controls { display: none; }

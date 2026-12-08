@@ -933,8 +933,22 @@ Promise.all([
   setupDeveloper({ options: { ...options, debug }, onDebug: setDebug, canChangeDebug: () => !paused,
     onAspect: value => { options.aspect = value; fit(); } });
   if (params.get('github') === 'failed') log('GitHub login was cancelled or failed. Your quest is saved; try again.');
+  const SKY_BY_HOUR = ['dawn', 'morning', 'midday', 'afternoon', 'dusk', 'twilight', 'night', 'night'];
+  let lastSky = '';
+  function syncSky(s) {
+    let sky = 'twilight';
+    if (s && !s.title && s.room) {
+      if (s.room.underground) sky = 'underground';
+      else if (s.clock && Number.isInteger(s.clock.hour)) sky = SKY_BY_HOUR[s.clock.hour] ?? 'twilight';
+    }
+    if (sky !== lastSky) {
+      lastSky = sky;
+      document.documentElement.dataset.sky = sky;
+    }
+  }
   function draw() {
     if (frozen) return;
+    syncSky(state);
     screenFocus.toggleAttribute('hidden', !isRunning());
     menuButton.hidden = session.playback || !canOpenCommandMenu(state);
     if (replayHelp) replayHelp.hidden = !session.playback;
