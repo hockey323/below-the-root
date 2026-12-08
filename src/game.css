@@ -42,7 +42,8 @@ html:is(.game-fullscreen, .landscape-play) #desk[data-stage="map"] { display: co
 html:is(.game-fullscreen, .landscape-play) #desk[data-stage="map"] .bench-strip { display: none; }
 html:is(.game-fullscreen, .landscape-play) #desk[data-stage="map"] .bench-stage { position: fixed; inset: 0; z-index: 2; padding-bottom: 24px; background: #0f1914; }
 .monitor-away:not(.game-fullscreen, .landscape-play) #play { position: absolute; visibility: hidden; }
-html, body { background: #0d141c; }
+html { background: #0d141c; }
+body { background: transparent; }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: #131c28 url(/assets/canopy/backdrop.jpg) center / cover no-repeat;
