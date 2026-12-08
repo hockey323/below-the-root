@@ -57,34 +57,23 @@
   </div>
 </section>
 </div>
-<div class="bench-strip">
-  <button type="button" class="tray-item tray-note" data-desk-go="note" aria-label="Foreword">{{cover}}</button>
-  <button type="button" class="tray-item tray-closed" data-desk-go="outside" aria-label="Box"><span class="closed-box"><img src="/assets/box/front-thumb.webp" width="280" height="369" alt=""></span></button>
-  <button type="button" class="tray-item tray-manual" data-desk-go="manual" aria-label="Manual"><img src="/assets/manual/03-thumb.webp" width="300" height="401" alt=""></button>
-  <button type="button" class="tray-item tray-map" data-desk-go="map" aria-label="Map"><img src="/assets/box/map-thumb.webp" width="840" height="450" alt=""></button>
-  <button type="button" class="tray-item tray-disk" data-desk-go="play" aria-label="Game"><svg viewBox="0 0 104 124" aria-hidden="true">
-    <g transform="translate(2 0)">
-    <rect width="100" height="100" fill="#1d1c1f"/>
-    <rect x="8" y="6" width="84" height="22" fill="#ece5d2"/>
-    <rect x="8" y="10" width="84" height="3" fill="#2f6f3a"/>
-    <rect x="14" y="17" width="44" height="2" fill="#4a4f7a"/>
-    <rect x="14" y="22" width="30" height="2" fill="#4a4f7a"/>
-    <rect x="96" y="20" width="4" height="9" fill="#5a4329"/>
-    <circle cx="50" cy="58" r="13" fill="#3a3632"/>
-    <circle cx="50" cy="58" r="8" fill="#5a4329"/>
-    </g>
-    <rect x="0" y="44" width="104" height="80" fill="#e8e2d2"/>
-    <rect x="0" y="120" width="104" height="4" fill="#c9c0aa"/>
-    <rect x="0" y="44" width="104" height="2" fill="#f6f2e8"/>
-  </svg></button>
-  <button type="button" class="tray-item tray-dev-notes" data-desk-go="dev-notes" aria-label="Prompts" hidden><span class="greenbar-stack-sheet"><span>DEV NOTES</span></span></button>
-</div>
+<nav class="bench-strip" aria-label="Game views">
+  <span class="canopy-brand">BELOW THE ROOT</span>
+  <div class="canopy-tabs">
+    <button type="button" class="tray-item tray-disk" data-desk-go="play" aria-label="Play">Play</button>
+    <button type="button" class="tray-item tray-map" data-desk-go="map" aria-label="Map">Map</button>
+    <button type="button" class="tray-item tray-manual" data-desk-go="manual" aria-label="Manual">Manual</button>
+    <button type="button" class="tray-item tray-closed" data-desk-go="outside" aria-label="Box">Box</button>
+    <button type="button" class="tray-item tray-note" data-desk-go="note" aria-label="Foreword">Foreword</button>
+    <button type="button" class="tray-item tray-dev-notes" data-desk-go="dev-notes" aria-label="Prompts" hidden>Dev Notes</button>
+  </div>
+</nav>
 </div>
 <section id="play" aria-label="Play Below the Root">
 <pre id="touch-log" aria-hidden="true" hidden></pre>
 <div id="game">
   <div id="play-area">
-    <div id="monitor" class="unfitted" data-surround="commodore">
+    <div id="monitor" class="unfitted" data-surround="canopy">
     <div id="glass-surround">
     <div id="glass">
     <div id="canvas-box">
@@ -98,10 +87,11 @@
     <div id="monitor-sidebar">
     <div id="monitor-controls" role="group" aria-label="Monitor controls">
       <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="enter" d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/><path class="exit" d="M3 8h5V3M12 3v5h5M17 12h-5v5M8 17v-5H3"/></svg><span class="key-label" aria-hidden="true">Fullscreen</span></button>
+      <span id="volume-panel"><svg class="volume-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h4l5-4v14l-5-4H3zM15 7a4 4 0 0 1 0 6"/></svg><svg class="volume-scale" viewBox="293.5 330 59 23" aria-hidden="true" focusable="false"><path class="ticks" d="M302 332.2V334.6M306.2 333V334.6M310.4 333V334.6M314.6 333V334.6M318.8 333V334.6M323 332.2V334.6M327.2 333V334.6M331.4 333V334.6M335.6 333V334.6M339.8 333V334.6M344 332.2V334.6"/><rect class="track" x="299.5" y="337" width="47" height="3" rx="1.5"/><rect class="slot" x="300" y="337.6" width="46" height="1.8" rx="0.9"/><text x="323" y="346.3" text-anchor="middle">VOLUME</text></svg><input id="volume" type="range" min="0" max="100" step="10" aria-label="Volume" title="Volume"></span>
       <span id="music-notes" class="monitor-speaker" aria-hidden="true" title="Music"></span>
       <button id="llm-toggle" type="button" aria-controls="llm-panel" aria-expanded="false"><span class="llm-led" aria-hidden="true"></span><span>AI</span></button>
-      <span id="volume-panel"><svg class="volume-scale" viewBox="293.5 330 59 23" aria-hidden="true" focusable="false"><path class="ticks" d="M302 332.2V334.6M306.2 333V334.6M310.4 333V334.6M314.6 333V334.6M318.8 333V334.6M323 332.2V334.6M327.2 333V334.6M331.4 333V334.6M335.6 333V334.6M339.8 333V334.6M344 332.2V334.6"/><rect class="track" x="299.5" y="337" width="47" height="3" rx="1.5"/><rect class="slot" x="300" y="337.6" width="46" height="1.8" rx="0.9"/><text x="323" y="346.3" text-anchor="middle">VOLUME</text></svg><input id="volume" type="range" min="0" max="100" step="10" aria-label="Volume" title="Volume"></span>
-      <button id="monitor-power" type="button" aria-label="Monitor power" aria-pressed="true" title="Power off (reset game)"><span class="power-switch" aria-hidden="true"></span><span class="key-label" aria-hidden="true">Power</span></button>
+      <button id="cheats-toggle" type="button" aria-controls="cheats-panel" aria-expanded="false" title="Cheats"><span class="cheats-led" aria-hidden="true"></span><span>Cheats</span></button>
+      <button id="monitor-power" type="button" aria-label="Monitor power" aria-pressed="true" title="Power off (reset game)"><span class="power-switch" aria-hidden="true"></span><svg class="reset-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 1 1.8 4.2M4 5v5h5"/></svg><span class="key-label" aria-hidden="true">Reset</span></button>
       <span class="power-light" aria-hidden="true"></span>
     </div>
     <div id="monitor-developer">

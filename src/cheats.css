@@ -22,7 +22,7 @@ html:not(.llm-docked) #cheats-panel {
   margin: 0 auto;
 }
 
-/* --- Panel Housing (Commodore 1702 Bezel + Phosphor Well) --- */
+/* --- Panel Housing (Living Canopy Dark-Emerald Pixel Frame) --- */
 #cheats-panel.cheats-shell {
   box-sizing: border-box;
   display: flex;
@@ -30,10 +30,10 @@ html:not(.llm-docked) #cheats-panel {
   min-height: 0;
   padding: 8px;
   gap: 8px;
-  background: #a4928a;
-  color: #b6e6a4;
-  border: 2px solid #4b3a31;
-  box-shadow: inset 0 2px 0 #bfaea6, inset 0 -4px 0 #897c78, 4px 4px 0 #00000059;
+  background: #16261d;
+  color: #cbe6c4;
+  border: 2px solid #355942;
+  box-shadow: inset 2px 2px 0 #233d2e, inset -2px -2px 0 #0d1812, 6px 6px 0 #08100c99;
   font: 12px/1.4 monospace;
   text-align: left;
 }
@@ -50,10 +50,10 @@ html:not(.llm-docked) #cheats-panel {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
-  background: #3a312b;
-  border: 2px solid #261e1a;
-  box-shadow: inset 0 2px 0 #564a42;
+  padding: 7px 9px;
+  background: #1c3025;
+  border: 1px solid #2e4e3b;
+  box-shadow: inset 0 1px 0 #2a4736;
 }
 #play-area:has(#monitor[data-surround="dark"]) .cheats-header {
   background: #141714;
@@ -72,23 +72,23 @@ html:not(.llm-docked) #cheats-panel {
 }
 .cheats-title {
   margin: 0;
-  color: #f2ead8;
+  color: #d8f0c8;
   font: 12px/1.2 'Open Gorton', Arial, sans-serif;
-  letter-spacing: .05em;
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 .cheats-room-badge {
   flex: none;
-  padding: 2px 4px;
-  background: #101910;
-  color: #d6f897;
-  border: 1px solid #567;
+  padding: 2px 5px;
+  background: #102016;
+  color: #6ee88a;
+  border: 1px solid #3c704c;
   font: 10px/1 'Green-Sky', monospace;
   text-transform: uppercase;
 }
 .cheats-meta {
   margin: 3px 0 0;
-  color: #ccbfa5;
+  color: #8bb597;
   font: 10px/1.2 monospace;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -104,21 +104,22 @@ html:not(.llm-docked) #cheats-panel {
   box-sizing: border-box;
   height: 24px;
   padding: 0 7px;
-  color: #f2ead8;
-  background: #74655a;
-  border: 1px solid #261e1a;
-  box-shadow: inset 0 1px 0 #948479, 0 2px 0 #261e1a;
+  color: #cbe6c4;
+  background: #21382b;
+  border: 1px solid #385e47;
+  box-shadow: inset 0 1px 0 #2e4d3b, 0 2px 0 #0d1812;
   font: 10px/1 'Open Gorton', Arial, sans-serif;
   letter-spacing: .04em;
   text-transform: uppercase;
   cursor: pointer;
 }
 .cheats-hdr-btn:hover:not(:disabled) {
-  background: #847468;
+  background: #2b4a38;
+  color: #e8fce4;
 }
 .cheats-hdr-btn:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: inset 0 1px 0 #948479, 0 1px 0 #261e1a;
+  box-shadow: inset 0 1px 0 #2e4d3b, 0 1px 0 #0d1812;
 }
 .cheats-hdr-btn:disabled {
   opacity: .5;
@@ -137,14 +138,14 @@ html:not(.llm-docked) #cheats-panel {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #4e6953 #0b130d;
+  scrollbar-color: #385e47 #0b140e;
   padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #101910;
-  border: 2px solid #261e1a;
-  box-shadow: inset 0 2px 0 #070c07;
+  background: #0f1c14;
+  border: 1px solid #243f2e;
+  box-shadow: inset 0 2px 0 #09120c;
 }
 .cheats-section {
   padding-bottom: 8px;

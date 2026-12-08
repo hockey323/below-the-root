@@ -17,18 +17,18 @@ test("empty storage supplies defaults and stored options override them", () => {
   storage.setItem('btr.muted', '1');
   storage.setItem('btr.crt', '0');
   storage.setItem('btr.debug', '1');
-  assert.deepEqual(loadOptions(storage), { surround: 'commodore', volume: 0.8, muted: true, crt: false, classic: false, notes: false, latch: true, debug: false, aspect: 'pal' },
+  assert.deepEqual(loadOptions(storage), { surround: 'canopy', volume: 0.8, muted: true, crt: false, classic: false, notes: false, latch: true, debug: false, aspect: 'pal' },
     'stored values override the defaults; developer mode never comes back from storage');
 
   storage.setItem('btr.crt', 'nonsense');
   assert.equal(loadOptions(storage).crt, false, 'anything but 1 is off');
 
-  for (const surround of ['commodore', 'portable', 'dark']) {
+  for (const surround of ['canopy', 'commodore', 'portable', 'dark']) {
     storeOption(storage, 'surround', surround);
     assert.equal(loadOptions(storage).surround, surround);
   }
   storage.setItem('btr.surround.v2', 'unknown');
-  assert.equal(loadOptions(storage).surround, 'commodore');
+  assert.equal(loadOptions(storage).surround, 'canopy');
 
   for (const aspect of ['square', 'ntsc', 'pal']) {
     storeOption(storage, 'aspect', aspect);

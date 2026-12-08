@@ -1,29 +1,31 @@
-/* Flat-fill, hard-bevel Commodore 1702 hardware styling for AI Personas (zero gradients, zero blur). */
+/* Living Canopy flat-fill, hard-bevel styling for AI Personas (zero gradients, zero blur). */
 
-/* --- Monitor Chin Toggle Button --- */
-#monitor-controls #llm-toggle {
+/* --- Control Bar Toggle Buttons (AI & Cheats) --- */
+#monitor-controls #llm-toggle,
+#monitor-controls #cheats-toggle {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   box-sizing: border-box;
-  height: 28px;
-  min-width: 44px;
-  padding: 0 7px;
+  height: 26px;
+  min-width: 48px;
+  padding: 0 9px;
   margin: 0;
-  color: #d8d7db;
-  background: #74655a;
-  border: 2px solid #4b3a31;
+  color: #cbe6c4;
+  background: #1a2d22;
+  border: 1px solid #3c664a;
   border-radius: 0;
-  box-shadow: inset 2px 0 0 #6e5e56, 0 1px 0 #b7a69c;
+  box-shadow: inset 0 1px 0 #2d4d38;
   font: 10px/1 'Open Gorton', Arial, sans-serif;
-  letter-spacing: .08em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   cursor: pointer;
   touch-action: manipulation;
 }
-#monitor.keyed #monitor-controls #llm-toggle {
+#monitor.keyed #monitor-controls #llm-toggle,
+#monitor.keyed #monitor-controls #cheats-toggle {
   --llm-key: max(22px, calc(var(--chin) * .42));
   height: var(--llm-key);
   min-width: calc(var(--llm-key) * 1.6);
@@ -31,41 +33,45 @@
   border-width: max(1px, calc(var(--llm-key) / 20));
   font-size: max(9px, calc(var(--chin) * .22));
 }
-#monitor-controls #llm-toggle:active {
-  background: #6e5e56;
+#monitor-controls #llm-toggle:hover,
+#monitor-controls #cheats-toggle:hover {
+  background: #233c2d;
+  border-color: #4f8560;
+  color: #e8fce4;
+}
+#monitor-controls #llm-toggle:active,
+#monitor-controls #cheats-toggle:active {
+  background: #14241b;
   transform: translateY(1px);
 }
-#monitor-controls #llm-toggle[aria-expanded="true"] {
-  color: #f6b824;
-  background: #5e5147;
+#monitor-controls #llm-toggle[aria-expanded="true"],
+#monitor-controls #cheats-toggle[aria-expanded="true"] {
+  color: #e8fce4;
+  background: #244532;
+  border-color: #59d978;
 }
-#monitor-controls #llm-toggle:focus-visible {
-  outline: 2px solid #d6f897;
+#monitor-controls #llm-toggle:focus-visible,
+#monitor-controls #cheats-toggle:focus-visible {
+  outline: 2px solid #7ef29a;
   outline-offset: 2px;
 }
-#monitor[data-surround="dark"] #monitor-controls #llm-toggle {
-  color: #9d9d90;
-  background: #151815;
-  border-color: #090d09;
-  box-shadow: inset 2px 0 0 #242824, 0 1px 0 #3a403a;
-}
-#monitor[data-surround="dark"] #monitor-controls #llm-toggle[aria-expanded="true"] {
-  color: #f6b824;
-  background: #0d100d;
-}
-#monitor-controls #llm-toggle .llm-led {
+#monitor-controls #llm-toggle .llm-led,
+#monitor-controls #cheats-toggle .cheats-led {
   display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: #211b1b;
-  border: 1px solid #1b1613;
+  width: 7px;
+  height: 7px;
+  background: #2a3d31;
+  border: 1px solid #101b14;
   flex: none;
 }
-#monitor-controls #llm-toggle[data-llm-state="on"] .llm-led {
-  background: #8cf03c;
+#monitor-controls #llm-toggle[data-llm-state="on"] .llm-led,
+#monitor-controls #cheats-toggle[data-cheats-state="on"] .cheats-led {
+  background: #59d978;
+  border-color: #266b3a;
 }
 #monitor-controls #llm-toggle[data-llm-state="setup"] .llm-led {
-  background: #f6b824;
+  background: #f0c44d;
+  border-color: #7d6118;
 }
 
 /* --- Docked Side-by-Side Layout (Wide Desktop >= 960px, Non-Fullscreen) --- */
@@ -106,7 +112,7 @@ html:not(.llm-docked) #llm-panel {
   margin: 0 auto;
 }
 
-/* --- Panel Housing (Commodore 1702 Bezel + Phosphor Well) --- */
+/* --- Panel Housing (Living Canopy Dark-Emerald Pixel Frame) --- */
 #llm-panel.llm-shell {
   box-sizing: border-box;
   display: flex;
@@ -114,10 +120,10 @@ html:not(.llm-docked) #llm-panel {
   min-height: 0;
   padding: 8px;
   gap: 8px;
-  background: #a4928a;
-  color: #b6e6a4;
-  border: 2px solid #4b3a31;
-  box-shadow: inset 0 2px 0 #bfaea6, inset 0 -4px 0 #897c78, 4px 4px 0 #00000059;
+  background: #16261d;
+  color: #cbe6c4;
+  border: 2px solid #355942;
+  box-shadow: inset 2px 2px 0 #233d2e, inset -2px -2px 0 #0d1812, 6px 6px 0 #08100c99;
   font: 12px/1.45 monospace;
   text-align: left;
 }
@@ -134,10 +140,10 @@ html:not(.llm-docked) #llm-panel {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
-  background: #3a312b;
-  border: 2px solid #261e1a;
-  box-shadow: inset 0 2px 0 #564a42;
+  padding: 7px 9px;
+  background: #1c3025;
+  border: 1px solid #2e4e3b;
+  box-shadow: inset 0 1px 0 #2a4736;
 }
 #play-area:has(#monitor[data-surround="dark"]) .llm-header {
   background: #141714;
@@ -156,9 +162,9 @@ html:not(.llm-docked) #llm-panel {
 }
 .llm-title {
   margin: 0;
-  color: #f2ead8;
+  color: #d8f0c8;
   font: 12px/1.2 'Open Gorton', Arial, sans-serif;
-  letter-spacing: .05em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -166,10 +172,10 @@ html:not(.llm-docked) #llm-panel {
 }
 .llm-room-badge {
   flex: none;
-  padding: 2px 4px;
-  background: #101910;
-  color: #d6f897;
-  border: 1px solid #567;
+  padding: 2px 5px;
+  background: #102016;
+  color: #6ee88a;
+  border: 1px solid #3c704c;
   font: 10px/1 'Green-Sky', monospace;
   text-transform: uppercase;
 }
@@ -180,7 +186,7 @@ html:not(.llm-docked) #llm-panel {
 }
 .llm-meta {
   margin: 3px 0 0;
-  color: #ccbfa5;
+  color: #8bb597;
   font: 10px/1.2 monospace;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -196,21 +202,22 @@ html:not(.llm-docked) #llm-panel {
   box-sizing: border-box;
   height: 24px;
   padding: 0 7px;
-  color: #f2ead8;
-  background: #74655a;
-  border: 1px solid #261e1a;
-  box-shadow: inset 0 1px 0 #948479, 0 2px 0 #261e1a;
+  color: #cbe6c4;
+  background: #21382b;
+  border: 1px solid #385e47;
+  box-shadow: inset 0 1px 0 #2e4d3b, 0 2px 0 #0d1812;
   font: 10px/1 'Open Gorton', Arial, sans-serif;
   letter-spacing: .04em;
   text-transform: uppercase;
   cursor: pointer;
 }
 .llm-hdr-btn:hover {
-  background: #847468;
+  background: #2b4a38;
+  color: #e8fce4;
 }
 .llm-hdr-btn:active {
   transform: translateY(1px);
-  box-shadow: inset 0 1px 0 #948479, 0 1px 0 #261e1a;
+  box-shadow: inset 0 1px 0 #2e4d3b, 0 1px 0 #0d1812;
 }
 .llm-close-btn {
   min-width: 24px;
@@ -224,9 +231,9 @@ html:not(.llm-docked) #llm-panel {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #101910;
-  border: 2px solid #261e1a;
-  box-shadow: inset 0 2px 0 #070c07;
+  background: #0f1c14;
+  border: 1px solid #243f2e;
+  box-shadow: inset 0 2px 0 #09120c;
   overflow: hidden;
 }
 

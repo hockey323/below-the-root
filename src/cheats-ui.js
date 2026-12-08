@@ -52,6 +52,7 @@ function el(tag, props = {}, ...children) {
  */
 export function setupCheatsUi({
   panel,
+  toggleButton = null,
   data,
   getState,
   onMutate = () => {},
@@ -530,6 +531,12 @@ export function setupCheatsUi({
     }
   }
 
+  function syncToggleButton() {
+    if (!toggleButton) return;
+    toggleButton.setAttribute('aria-expanded', String(!panel.hidden));
+    toggleButton.dataset.cheatsState = anyCheatActive(config) ? 'on' : 'off';
+  }
+
   function applyConfigToState(state) {
     if (!state) return;
     state.cheats = { ...config };
@@ -537,6 +544,7 @@ export function setupCheatsUi({
       state.cheated = true;
       enforceContinuousCheats(state);
     }
+    syncToggleButton();
     sync(state, true);
   }
 
@@ -547,6 +555,7 @@ export function setupCheatsUi({
       panel.hidden = false;
       onLayoutChange();
     }
+    syncToggleButton();
     sync(getState(), true);
   }
 
@@ -554,6 +563,7 @@ export function setupCheatsUi({
     if (panel.hidden) return;
     const hadFocus = panel.contains(document.activeElement);
     panel.hidden = true;
+    syncToggleButton();
     onLayoutChange();
     if (hadFocus) focusCanvas();
   }
@@ -561,6 +571,10 @@ export function setupCheatsUi({
   function toggle() {
     if (panel.hidden) open();
     else close();
+  }
+
+  if (toggleButton) {
+    toggleButton.addEventListener('click', toggle);
   }
 
   for (const type of ['keydown', 'keyup']) {
@@ -588,6 +602,7 @@ export function setupCheatsUi({
     true,
   );
 
+  syncToggleButton();
   sync(getState(), true);
 
   return {

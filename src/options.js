@@ -1,4 +1,4 @@
-export const DEFAULTS = Object.freeze({ surround: 'commodore', volume: 0.5, muted: false, crt: true, classic: false, notes: false, latch: true, debug: false, aspect: 'pal' });
+export const DEFAULTS = Object.freeze({ surround: 'canopy', volume: 0.5, muted: false, crt: true, classic: false, notes: false, latch: true, debug: false, aspect: 'pal' });
 
 const KEYS = { surround: 'btr.surround.v2', volume: 'btr.volume.v2', muted: 'btr.muted', crt: 'btr.crt', classic: 'btr.classic', notes: 'btr.notes', latch: 'btr.latch', aspect: 'btr.aspect' };
 
@@ -8,7 +8,7 @@ export function loadOptions(storage) {
     const value = storage.getItem(key);
     if (value == null) continue;
     if (name === 'surround') {
-      if (['commodore', 'portable', 'dark'].includes(value)) out.surround = value;
+      if (['canopy', 'commodore', 'portable', 'dark'].includes(value)) out.surround = value;
     } else if (name === 'aspect') {
       if (['square', 'ntsc', 'pal'].includes(value)) out.aspect = value;
     } else if (name === 'volume') {

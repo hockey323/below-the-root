@@ -40,6 +40,7 @@ const monitor = document.getElementById('monitor');
 const llmPanel = document.getElementById('llm-panel');
 const llmToggle = document.getElementById('llm-toggle');
 const cheatsPanel = document.getElementById('cheats-panel');
+const cheatsToggle = document.getElementById('cheats-toggle');
 const LLM_DOCK_WIDTH = 340;
 const LLM_DOCK_GAP = 12;
 const LLM_DOCK_MIN_VIEWPORT = 960;
@@ -83,7 +84,7 @@ function fit() {
   const landscape = landscapeMode.matches && computerMode;
   document.documentElement.classList.toggle('landscape-play', landscape);
   const bare = full || landscape;
-  const cabinetSurround = monitor.dataset.surround !== 'portable';
+  const cabinetSurround = monitor.dataset.surround === 'commodore' || monitor.dataset.surround === 'dark';
   const outerGap = bare ? 0 : parseFloat(getComputedStyle(game).marginTop);
   const table = getComputedStyle(document.getElementById('table'));
   const inset = side => bare ? 0 : parseFloat(table[`padding${side}`]) + parseFloat(table[`margin${side}`]);
@@ -596,6 +597,7 @@ Promise.all([
   }) : null;
   const cheatsUi = cheatsPanel ? setupCheatsUi({
     panel: cheatsPanel,
+    toggleButton: cheatsToggle,
     data,
     getState: () => state,
     focusCanvas: () => canvas.focus({ preventScroll: true }),
