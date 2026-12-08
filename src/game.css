@@ -36,7 +36,7 @@ canvas { image-rendering: pixelated; display: block; background: #000; }
 .map-grid > .current { position: relative; z-index: 1; overflow: visible; }
 .map-grid .location-ring { position: absolute; height: 150%; aspect-ratio: 1; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
 .map-grid .location-ring circle { fill: none; stroke: #b0302a; stroke-width: 13.33; stroke-opacity: .75; }
-.game-fullscreen #manual, .landscape-play #manual, .game-fullscreen .desk, .landscape-play .desk { display: none; }
+.game-fullscreen #manual, .landscape-play #manual, .game-fullscreen .desk, .landscape-play .desk, .game-fullscreen .bench-strip, .landscape-play .bench-strip { display: none; }
 #table { position: relative; box-sizing: border-box; width: 100%; height: 100dvh; overflow: clip; padding: 0 16px 16px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; overflow-x: clip; }
 html.game-fullscreen #table, html.landscape-play #table { display: block; min-height: 0; padding: 0; }
 html:is(.game-fullscreen, .landscape-play) #desk[data-stage="map"] { display: contents; }
@@ -524,9 +524,9 @@ textarea { display: block; box-sizing: border-box; width: 100%; min-height: 108p
 }
 .narrow-play #play { width: 100%; overflow-x: clip; }
 .narrow-play #play-area { align-items: center; }
-.game-fullscreen #monitor { --rim: 0px; --chin: 0px; --side: 0px; display: block; padding: 0; border-radius: 0; background: none; box-shadow: none; }
-.game-fullscreen #monitor-controls { display: none; }
-.game-fullscreen #monitor #glass { border-radius: 0; box-shadow: none; clip-path: none; }
+.game-fullscreen #monitor, .game-fullscreen #monitor[data-surround] { --rim: 0px; --chin: 0px; --side: 0px; display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.game-fullscreen #monitor-sidebar, .game-fullscreen #monitor-controls { display: none; }
+.game-fullscreen #monitor #glass { border: 0; border-radius: 0; box-shadow: none; clip-path: none; }
 .game-fullscreen #screen-focus { display: none; }
 
 .landscape-play, .landscape-play body { background: #000; overflow: hidden; }
@@ -534,8 +534,8 @@ textarea { display: block; box-sizing: border-box; width: 100%; min-height: 108p
 .landscape-play #play { width: 100%; }
 .landscape-play #game { height: 100dvh; margin: 0; align-items: center; justify-content: center; }
 .landscape-play #play-area { gap: 0; }
-.landscape-play #monitor { display: flex; align-items: center; padding: 0; border-radius: 0; background: none; box-shadow: none; }
-.landscape-play #monitor #glass { border-radius: 0; box-shadow: none; clip-path: none; }
+.landscape-play #monitor, .landscape-play #monitor[data-surround] { display: flex; align-items: center; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.landscape-play #monitor #glass { border: 0; border-radius: 0; box-shadow: none; clip-path: none; }
 .landscape-play #monitor-sidebar { width: 0; }
 .landscape-play #monitor-controls { display: contents; }
 .landscape-play #monitor-controls > :not(#fullscreen), .landscape-play #replay-controls, .landscape-play #fullscreen[hidden] { display: none; }
